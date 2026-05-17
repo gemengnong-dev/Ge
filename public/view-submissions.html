@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>查看提交</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="javascript:history.back()">← 返回</a>
+      <span class="navbar-text text-white" id="assTitle">作业提交列表</span>
+    </div>
+  </nav>
+  <div class="container mt-4">
+    <div id="noSubmissions" class="alert alert-info" style="display:none;">暂无学生提交</div>
+    <table class="table table-bordered" id="submissionTable" style="display:none;">
+      <thead class="table-light">
+        <tr><th>学生</th><th>提交内容</th><th>提交时间</th><th>成绩</th><th>评语</th><th>操作</th></tr>
+      </thead>
+      <tbody id="submissionList"></tbody>
+    </table>
+  </div>
+  <!-- 评分模态框 -->
+  <div class="modal fade" id="gradeModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">评分</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <form id="gradeForm">
+            <input type="hidden" id="submissionId">
+            <div class="mb-3">
+              <label>分数</label>
+              <input type="number" class="form-control" id="gradeInput" min="0" max="100" required>
+            </div>
+            <div class="mb-3">
+              <label>评语</label>
+              <textarea class="form-control" id="feedbackInput" rows="3" placeholder="输入评语..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">保存评分</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const token = localStorage.getItem('token');
+    const params = new URLSearchParams(location.search);
+    const assignmentId = params.get('assignmentId');
+
+    async function api(url, options = {}) {
+      options.headers = { ...options.headers, 'Authorization': `Bearer ${token}` };
+      const res = await fetch(url, options);
+      if (res.status === 401 || res.status === 403) { logout(); return; }
+      return res.json();
+    }
+    function logout() { localStorage.clear(); location.href='/login.html'; }
+
+    async function load() {
+      const submissions = await api(`/api/assignments/submissions/${assignmentId}`);
+      if (!submissions) return;
+
+      if (submissions.length === 0) {
+        document.getElementById('noSubmissions').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('submissionTable').style.display = 'table';
+      document.getElementById('assTitle').textContent = '作业 #' + assignmentId + ' - 提交列表';
+
+      const tbody = document.getElementById('submissionList');
+      tbody.innerHTML = submissions.map(s => `
+        <tr>
+          <td>${s.username}</td>
+          <td style="max-width:200px;word-break:break-all;">${s.content || '<em class="text-muted">无内容</em>'}</td>
+          <td>${new Date(s.submitted_at).toLocaleString()}</td>
+          <td>${s.grade !== null ? `<span class="badge bg-success">${s.grade}</span>` : '<span class="badge bg-secondary">未评分</span>'}</td>
+          <td style="max-width:150px;">${s.feedback || ''}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary" onclick="openGrade(${s.id}, ${s.grade ?? 0}, '${(s.feedback || '').replace(/'/g, "\\'")}')">评分</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openGrade(submissionId, currentGrade, currentFeedback) {
+      document.getElementById('submissionId').value = submissionId;
+      document.getElementById('gradeInput').value = currentGrade;
+      document.getElementById('feedbackInput').value = currentFeedback;
+      new bootstrap.Modal(document.getElementById('gradeModal')).show();
+    }
+
+    document.getElementById('gradeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submissionId = document.getElementById('submissionId').value;
+      const grade = document.getElementById('gradeInput').value;
+      const feedback = document.getElementById('feedbackInput').value;
+      const res = await api(`/api/assignments/grade/${submissionId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grade: parseInt(grade), feedback })
+      });
+      if (res) {
+        alert('评分已保存');
+        bootstrap.Modal.getInstance(document.getElementById('gradeModal')).hide();
+        load();
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

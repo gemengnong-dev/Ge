@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生控制台</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      color: #e8e8e8;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #1a1a3e, #2d1b69);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 0;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+    .card-modern {
+      background: rgba(30,30,60,0.7);
+      border: 1px solid rgba(108,92,231,0.15);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card-modern:hover { border-color: rgba(108,92,231,0.4); transform: translateY(-1px); }
+    .card-title-sm { font-size: 1rem; font-weight: 600; color: #c4b5fd; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .btn-primary-custom {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-primary-custom:hover { opacity: 0.85; color: #fff; }
+    .btn-green-custom {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-green-custom:hover { opacity: 0.85; color: #fff; }
+    .btn-pet-card {
+      background: linear-gradient(135deg, rgba(108,92,231,0.18), rgba(168,85,247,0.18));
+      border: 1px solid rgba(108,92,231,0.35);
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      text-decoration: none !important;
+      color: inherit;
+      display: block;
+      transition: all 0.25s;
+      height: 100%;
+    }
+    .btn-pet-card:hover { border-color: rgba(108,92,231,0.65); background: linear-gradient(135deg, rgba(108,92,231,0.28), rgba(168,85,247,0.28)); transform: translateY(-2px); }
+    .pet-icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .pet-title { font-size: 1.1rem; font-weight: 700; color: #a78bfa; margin-bottom: 4px; }
+    .pet-desc { font-size: 0.82rem; color: #999; }
+    .class-item {
+      background: rgba(30,30,60,0.5);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .class-name { font-size: 1.05rem; font-weight: 600; color: #fff; }
+    .class-code { font-size: 0.85rem; color: #888; margin-top: 2px; }
+    .section-title { font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .form-control-dark {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #e8e8e8;
+      border-radius: 8px;
+      padding: 9px 14px;
+    }
+    .form-control-dark::placeholder { color: #666; }
+    .form-control-dark:focus { border-color: #6c5ce7; outline: none; box-shadow: 0 0 0 3px rgba(108,92,231,0.15); }
+    .btn-logout {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #bbb;
+      border-radius: 8px;
+      padding: 5px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="container d-flex justify-content-between align-items-center">
+    <span class="brand"><i bi bi-book"></i> 学生控制台</span>
+    <button class="btn-logout" onclick="logout()">退出登录</button>
+  </div>
+</div>
+
+<div class="container mt-4" style="max-width:900px;">
+  <div class="row g-3 mb-4">
+    <div class="col-md-7">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-link-45deg"></i> 加入班级</div>
+        <div class="input-group">
+          <input type="text" class="form-control form-control-dark" id="inviteCode" placeholder="输入老师提供的邀请码">
+          <button class="btn-green-custom" onclick="joinClass()">加入班级</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-5">
+      <a href="/student-pet.html" class="btn-pet-card">
+        <div class="pet-icon">🦖</div>
+        <div class="pet-title">使者空间</div>
+        <div class="pet-desc">宠物养成 · 技能抽卡 · 异步战斗</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="section-title"><i class="bi bi-journal-bookmark"></i> 我的班级</div>
+  <div id="classList"></div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+async function api(url, opts = {}) {
+  opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+  const r = await fetch(url, opts);
+  if (r.status === 401 || r.status === 403) return logout();
+  return r.json();
+}
+function logout() { localStorage.clear(); location.href = '/login.html'; }
+
+async function loadClasses() {
+  const classes = await api('/api/classes/my-joined-classes');
+  const el = document.getElementById('classList');
+  if (!classes || !classes.length) {
+    el.innerHTML = '<div class="class-item" style="justify-content:center;color:#666;">暂无班级，请输入邀请码加入</div>';
+    return;
+  }
+  el.innerHTML = classes.map(c => `
+    <div class="class-item">
+      <div>
+        <div class="class-name">${c.name}</div>
+        <div class="class-code">邀请码：${c.invite_code}</div>
+      </div>
+      <a href="/student-class.html?id=${c.id}" class="btn-green-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;">查看作业</a>
+    </div>`).join('');
+}
+
+async function joinClass() {
+  const code = document.getElementById('inviteCode').value.trim();
+  if (!code) return alert('请输入邀请码');
+  const res = await api('/api/classes/join', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({inviteCode: code})
+  });
+  if (res) { alert(res.message); document.getElementById('inviteCode').value = ''; loadClasses(); }
+}
+loadClasses();
+</script>
+</body>
+</html>

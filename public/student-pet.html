@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>使者空间 - 宠物系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      color: #e8e8e8;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #1a0a3e, #2d1b69);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 10px 0;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; padding:0 16px; }
+    .back-link { color:#aaa; text-decoration:none; font-size:0.95rem; display:flex;align-items:center;gap:4px; transition:color 0.2s; }
+    .back-link:hover { color:#fff; }
+    .dp-badge { background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.35); color:#f39c12; padding:4px 14px; border-radius:20px; font-size:0.85rem; font-weight:600; }
+    .btn-logout-sm { background:transparent; border:1px solid rgba(255,255,255,0.15); color:#bbb; border-radius:6px; padding:4px 12px; font-size:0.82rem; cursor:pointer; }
+    .btn-logout-sm:hover { border-color:rgba(255,255,255,0.35); color:#fff; }
+
+    /* Tab 样式 */
+    .nav-tabs-modern { border:none; gap:4px; flex-wrap:wrap; padding:0 16px; }
+    .nav-tabs-modern .nav-link {
+      color:#888; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06);
+      border-radius:10px; padding:9px 18px; font-size:0.88rem; font-weight:500;
+      transition:all 0.2s; margin-bottom:4px;
+    }
+    .nav-tabs-modern .nav-link:hover { color:#c4b5fd; background:rgba(108,92,231,0.1); border-color:rgba(108,92,231,0.25); }
+    .nav-tabs-modern .nav-link.active {
+      color:#fff; background:linear-gradient(135deg,#6c5ce7,#a855f7);
+      border-color:transparent; font-weight:600;
+    }
+
+    /* 卡片 */
+    .card-glass {
+      background: rgba(22,22,50,0.85);
+      border: 1px solid rgba(108,92,231,0.12);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-header-modern {
+      font-size: 0.95rem; font-weight: 700; color: #c4b5fd;
+      padding-bottom: 10px; margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* 宠物蛋 */
+    .egg-card {
+      text-align: center; padding: 48px 20px;
+      background: radial-gradient(circle at center, rgba(243,156,18,0.08), transparent 70%);
+      border: 1px dashed rgba(243,156,18,0.3);
+      border-radius: 20px;
+    }
+    .egg-icon { font-size: 72px; animation: wobble 2.5s ease-in-out infinite; display:inline-block; }
+    @keyframes wobble { 0%,100%{transform:rotate(-6deg) scale(1)} 50%{transform:rotate(6deg) scale(1.05)} }
+
+    /* 按钮 */
+    .btn-hatch {
+      background: linear-gradient(135deg, #f39c12, #e74c3c);
+      color: #fff; border: none; border-radius: 12px;
+      padding: 14px 40px; font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(243,156,18,0.3);
+      transition: all 0.25s;
+    }
+    .btn-hatch:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(243,156,18,0.45); }
+    .btn-hatch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-evo {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      color: #fff; border: none; border-radius: 12px;
+      padding: 12px 30px; font-size: 1rem; font-weight: 700;
+      cursor: pointer; width: 100%; transition: all 0.25s;
+    }
+    .btn-evo:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(108,92,231,0.4); }
+    .btn-evo:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-gacha {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 10px 28px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-gacha:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(236,72,153,0.35); }
+
+    /* 属性条 */
+    .stat-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .stat-label { width:70px; font-size:0.84rem; color:#aaa; font-weight:500; }
+    .stat-bar-wrap { flex:1; height:10px; background:rgba(255,255,255,0.06); border-radius:5px; overflow:hidden; }
+    .stat-bar-fill { height:100%; border-radius:5px; transition:width 0.6s ease; }
+    .stat-value { width:60px; text-align:right; font-size:0.84rem; font-weight:600; }
+
+    /* 技能标签 */
+    .skill-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 12px; border-radius: 20px; font-size: 0.82rem;
+      font-weight: 500; border: 1px solid rgba(255,255,255,0.1);
+      margin: 3px;
+    }
+
+    /* 稀有度颜色 */
+    .r-N { color: #9ca3af; } .r-R { color: #60a5fa; } .r-SR { color: #a78bfa; }
+    .r-SSR { color: #fbbf24; } .r-UR { color: #f87171; text-shadow: 0 0 12px rgba(248,113,113,0.4); }
+    .bg-N { background: rgba(156,163,175,0.15); border-color: rgba(156,163,175,0.3); }
+    .bg-R { background: rgba(96,165,250,0.15); border-color: rgba(96,165,250,0.3); }
+    .bg-SR { background: rgba(167,139,250,0.15); border-color: rgba(167,139,250,0.3); }
+    .bg-SSR { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.3); }
+    .bg-UR { background: rgba(248,113,113,0.15); border-color: rgba(248,113,113,0.3); }
+
+    /* 对手列表 */
+    .opponent-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; margin-bottom: 8px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px; transition: background 0.2s;
+    }
+    .opponent-row:hover { background: rgba(255,255,255,0.07); }
+    .btn-fight {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff; border: none; border-radius: 8px;
+      padding: 6px 16px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-fight:hover { opacity: 0.85; }
+
+    /* 抽卡结果 */
+    .gacha-item {
+      padding: 16px; margin-top: 10px; border-radius: 12px;
+      text-align: center; animation: popIn 0.4s ease;
+    }
+    @keyframes popIn { from { transform:scale(0.8);opacity:0;} to { transform:scale(1);opacity:1;} }
+
+    /* 百科 */
+    .wiki-pet-card {
+      padding: 12px 14px; margin-bottom: 8px;
+      background: rgba(255,255,255,0.03); border-radius: 10px;
+      border-left: 4px solid #555;
+    }
+    .wiki-skill-card {
+      padding: 10px 14px; margin-bottom: 6px;
+      background: rgba(255,255,255,0.03); border-radius: 8px;
+      border-left: 4px solid #555;
+    }
+
+    /* Modal */
+    .modal-content-dark {
+      background: #16163a; color: #e8e8e8; border: 1px solid rgba(108,92,231,0.2); border-radius: 16px;
+    }
+    .battle-log-pre {
+      white-space: pre-wrap; background: rgba(0,0,0,0.3);
+      padding: 16px; border-radius: 10px; font-size: 0.85rem;
+      line-height: 1.7; max-height: 400px; overflow-y: auto;
+    }
+
+    /* Toast */
+    .toast-msg {
+      position: fixed; top: 80px; right: 20px; z-index: 9999;
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff; padding: 12px 24px; border-radius: 10px;
+      font-weight: 500; box-shadow: 0 4px 20px rgba(108,92,231,0.4);
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { transform:translateX(60px);opacity:0;} to { transform:translateX(0);opacity:1;} }
+
+    .container-main { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="/student-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回</a>
+    <span class="dp-badge" id="dpDisplay">勤学点: --</span>
+    <button class="btn-logout-sm" onclick="logout()">退出</button>
+  </div>
+</div>
+
+<div class="container-main mt-3" id="app">
+  <div id="loading" style="text-align:center;padding:60px 0;">
+    <div class="spinner-border" style="color:#a78bfa;"></div>
+    <p class="mt-3" style="color:#666;">加载中...</p>
+  </div>
+  <div id="petContent" style="display:none;"></div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+let currentPet = null;
+let classId = localStorage.getItem('currentClassId');
+
+// 未登录检测
+if (!token) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const ld = document.getElementById('loading');
+    if (ld) {
+      ld.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#888;">' +
+        '<div style="font-size:3rem;margin-bottom:16px;">🔐</div>' +
+        '<div style="font-size:1.1rem;margin-bottom:20px;">请先登录后再访问宠物空间</div>' +
+        '<a href="/login.html" style="display:inline-block;padding:10px 28px;background:#6c5ce7;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">前往登录</a></div>';
+    }
+  });
+}
+
+async function api(url, opts = {}) {
+  opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const r = await fetch(url, { ...opts, signal: controller.signal });
+    clearTimeout(timer);
+    if (r.status === 401 || r.status === 403) { logout(); return undefined; }
+    return await r.json();
+  } catch (e) {
+    if (e.name === 'AbortError') console.error('API timeout:', url);
+    else console.error('API error:', e);
+    return undefined;
+  }
+}
+function logout() { localStorage.clear(); location.href = '/login.html'; }
+function toast(msg) {
+  const d = document.createElement('div'); d.className = 'toast-msg'; d.textContent = msg;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2800);
+}
+
+// ===== 加载宠物数据 =====
+async function loadPet() {
+  const pet = await api('/api/pet/my-pet');
+  if (!pet) {
+    // 显示错误 + 重试按钮
+    document.getElementById('loading').innerHTML =
+      '<div style="text-align:center;padding:40px;color:#888;">' +
+      '<div style="font-size:2rem;margin-bottom:10px;">😵</div>' +
+      '<div>加载失败，请检查网络或 <a href="/login.html" style="color:#a78bfa;">重新登录</a></div>' +
+      '<button onclick="loadPet()" style="margin-top:12px;padding:8px 24px;background:#6c5ce7;color:#fff;border:none;border-radius:8px;cursor:pointer;">重试</button></div>';
+    return;
+  }
+  currentPet = pet;
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('dpDisplay').textContent = '勤学点: ' + (pet.diligence_points || 0);
+
+  if (!pet.is_hatched) renderEgg(pet);
+  else renderPetPanel(pet);
+}
+
+// ===== 宠物蛋视图 =====
+function renderEgg(pet) {
+  document.getElementById('petContent').innerHTML = `
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="egg-card card-glass">
+          <div class="egg-icon">🥚</div>
+          <h3 style="margin-top:16px;color:#f39c12;font-weight:700;">你的宠物蛋</h3>
+          <p style="color:#888;margin-top:8px;">消耗 <strong style="color:#f39c12;font-size:1.1em;">10 勤学点</strong> 孵化神兽</p>
+          <p style="color:#666;font-size:0.9rem;">当前拥有：<strong style="color:#fbbf24;">${pet.diligence_points}</strong> 勤学点</p>
+          <button class="btn-hatch mt-3" onclick="hatchEgg()" ${pet.diligence_points < 10 ? 'disabled' : ''}>
+            🔥 孵化宠物
+          </button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('petContent').style.display = 'block';
+}
+
+// ===== 完整宠物面板 =====
+function renderPetPanel(pet) {
+  const s = pet.currentStats;
+  const si = pet.speciesInfo;
+  const ei = pet.elementInfo;
+  const rc = 'r-' + pet.rarity;
+  const imgSrc = petImg(pet.element, pet.rarity);
+
+  const skillsHtml = pet.skills.map((code, i) => {
+    if (!code) return `<span class="skill-tag bg-secondary">槽${i+1}: 空</span>`;
+    const sd = SKILL_MAP[code];
+    const bc = sd ? 'bg-' + sd.rarity : 'bg-secondary';
+    const cc = sd ? 'r-' + sd.rarity : '';
+    return `<span class="skill-tag ${bc} ${cc}">槽${i+1}: ${sd ? sd.name : code}</span>`;
+  }).join('');
+
+  const evoInfo = getEvoInfo(pet);
+
+  document.getElementById('petContent').innerHTML = `
+  <!-- Tabs -->
+  <ul class="nav nav-tabs-modern mb-3">
+    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-pet"><i class="bi bi-dragon"></i> 我的神兽</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-skills"><i class="bi bi-grid"></i> 技能背包</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-gacha"><i class="bi bi-magic"></i> 抽卡</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-battle"><i class="bi bi-sword"></i> 战斗</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-wiki"><i class="bi bi-book"></i> 百科</a></li>
+  </ul>
+
+  <div class="tab-content">
+
+  <!-- TAB 1: 我的神兽 -->
+  <div class="tab-pane fade show active" id="tab-pet">
+    <div class="row g-3">
+      <!-- 左：卡片 -->
+      <div class="col-md-5 col-lg-4">
+        <div class="card-glass text-center" style="border-color:${ei.color}33;border-width:2px;">
+          <div style="font-size:4rem;margin:8px 0;" class="${rc}">${imgSrc ? '<img src="'+imgSrc+'" style="width:120px;height:120px;border-radius:16px;object-fit:cover;border:2px solid '+ei.color+';" onerror="this.style.display=\'none\'">' : ei.emoji}</div>
+          <h4 class="${rc}" style="font-weight:800;">${si.cn}</h4>
+          <div style="color:#777;font-size:0.88rem;margin-bottom:8px;">${si.name}</div>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge" style="background:${ei.color};color:#fff;padding:6px 16px;font-size:0.9rem;font-weight:600;">${ei.label}</span>
+            <span class="badge ${rc}" style="padding:6px 16px;font-size:0.9rem;font-weight:700;">${pet.rarity}</span>
+          </div>
+          <hr style="border-color:rgba(255,255,255,0.06);">
+          <p style="color:#999;font-size:0.85rem;line-height:1.6;text-align:left;padding:0 8px;">${si.desc}</p>
+        </div>
+      </div>
+      <!-- 右：属性 -->
+      <div class="col-md-7 col-lg-8">
+        <!-- 头部信息 -->
+        <div class="card-glass" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><span style="color:#a78bfa;font-weight:700;font-size:1.1rem;">Lv.${pet.level}</span> <span style="color:#666;font-size:0.85rem;">EXP: ${pet.exp % 100}/100</span></div>
+            <div style="color:#fbbf24;font-weight:800;font-size:1.2rem;">CP: ${pet.cp}</div>
+          </div>
+        </div>
+        <!-- 四维属性 -->
+        <div class="card-glass" style="margin-bottom:14px;">
+          <div class="card-header-modern"><i class="bi bi-bar-chart"></i> 基础属性</div>
+          ${statBar('❤️ HP', s.hp, 1200, '#ef4444')}
+          ${statBar('⚔️ ATK', s.atk, 1000, '#f97316')}
+          ${statBar('🛡️ DEF', s.def, 500, '#3b82f6')}
+          ${statBar('💨 SPD', s.spd, 400, '#22c55e')}
+        </div>
+        <!-- 装配技能 -->
+        <div class="card-glass" style="margin-bottom:14px;">
+          <div class="card-header-modern"><i class="bi bi-lightning"></i> 装配技能 (${pet.skills.filter(Boolean).length}/4)</div>
+          <div>${skillsHtml || '<span style="color:#666;font-size:0.9rem;">暂无技能，去抽卡吧！</span>'}</div>
+        </div>
+        <!-- 进化按钮 -->
+        <div>${evoInfo ? '<button class="btn-evo" onclick="evolve()">' + evoInfo + '</button>' : '<div class="card-glass" style="text-align:center;color:#4ade80;font-weight:600;"><i class="bi bi-trophy"></i> 已达最高进化形态！</div>'}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 技能背包 -->
+  <div class="tab-pane fade" id="tab-skills">
+    <div class="card-glass">
+      <div class="card-header-modern"><i class="bi bi-backpack"></i> 我的技能背包</div>
+      <div id="skillBag"><p style="color:#666;">加载中...</p></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: 抽卡 -->
+  <div class="tab-pane fade" id="tab-gacha">
+    <div class="card-glass text-center">
+      <div style="font-size:2.5rem;margin-bottom:8px;">🎰</div>
+      <h4 style="font-weight:700;margin-bottom:4px;">技能召唤</h4>
+      <p style="color:#888;margin-bottom:6px;">消耗 <strong style="color:#f39c12;">20 勤学点</strong> / 次</p>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <span style="padding:3px 10px;border-radius:12px;font-size:0.78rem;background:rgba(248,113,113,0.15);color:#f87171;">UR 1.5%</span>
+        <span style="padding:3px 10px;border-radius:12px;font-size:0.78rem;background:rgba(251,191,36,0.15);color:#fbbf24;">SSR 6.5%</span>
+        <span style="padding:3px 10px;border-radius:12px;font-size:0.78rem;background:rgba(167,139,250,0.15);color:#a78bfa;">SR 18%</span>
+        <span style="padding:3px 10px;border-radius:12px;font-size:0.78rem;background:rgba(96,165,250,0.15);color:#60a5fa;">R 22%</span>
+        <span style="padding:3px 10px;border-radius:12px;font-size:0.78rem;background:rgba(156,163,175,0.15);color:#9ca3af;">N 30%</span>
+      </div>
+      <div style="display:flex;justify-content:center;gap:12px;">
+        <button class="btn-gacha" onclick="doGacha(1)">单抽 ×1</button>
+        <button class="btn-gacha" onclick="doGacha(5)" style="background:linear-gradient(135deg,#8b5cf6,#6366f1);">十连 ×5</button>
+      </div>
+      <div id="gachaResult"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: 战斗 -->
+  <div class="tab-pane fade" id="tab-battle">
+    <div class="card-glass">
+      <div class="card-header-modern"><i class="bi bi-sword"></i> 选择对手挑战</div>
+      <div id="battleList"><p style="color:#666;">加载中...</p></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: 百科 -->
+  <div class="tab-pane fade" id="tab-wiki">
+    <div class="card-glass mb-3">
+      <div class="card-header-modern"><i class="bi bi-triangle"></i> 属性克制关系</div>
+      <div class="row text-center g-2">
+        <div class="col-md-4 p-2" style="background:rgba(239,68,68,0.08);border-radius:10px;">
+          <div style="color:#ef4444;font-weight:700;font-size:1.05rem;">🔴 词根系 Etymo</div>
+          <small style="color:#888;">克制 语序系 → 伤害×1.5</small>
+        </div>
+        <div class="col-md-4 p-2" style="background:rgba(59,130,246,0.08);border-radius:10px;">
+          <div style="color:#3b82f6;font-weight:700;font-size:1.05rem;">🔵 语序系 Order</div>
+          <small style="color:#888;">克制 语感系 → 伤害×1.5</small>
+        </div>
+        <div class="col-md-4 p-2" style="background:rgba(34,197,94,0.08);border-radius:10px;">
+          <div style="color:#22c55e;font-weight:700;font-size:1.05rem;">🟢 语感系 Sprach</div>
+          <small style="color:#888;">克制 词根系 → 伤害×1.5</small>
+        </div>
+      </div>
+    </div>
+    <div class="card-glass mb-3">
+      <div class="card-header-modern"><i class="bi bi-dragon"></i> 神兽图鉴</div>
+      <div id="wikiSpecies"></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-header-modern"><i class="bi bi-lightning-charge"></i> 技能图鉴</div>
+      <div id="wikiSkills"></div>
+    </div>
+  </div>
+
+  </div>`; // end tab-content
+
+  document.getElementById('petContent').style.display = 'block';
+  loadSkills(); loadBattleList(); loadWiki();
+}
+
+function statBar(label, val, max, color) {
+  const pct = Math.min(100, (val / max) * 100);
+  return `<div class="stat-row">
+    <span class="stat-label">${label}</span>
+    <div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+    <span class="stat-value" style="color:${color};">${val}</span>
+  </div>`;
+}
+
+// ===== 操作函数 =====
+async function hatchEgg() {
+  const r = await api('/api/pet/hatch', { method:'POST' });
+  if (r) { toast(r.message); loadPet(); }
+}
+async function evolve() {
+  const r = await api('/api/pet/evolve', { method:'POST' });
+  if (r) { toast(r.message); loadPet(); }
+}
+
+async function doGacha(count) {
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    const r = await api('/api/pet/gacha', { method:'POST' });
+    if (r) results.push(r);
+    else { toast('勤学点不足！'); break; }
+  }
+  const el = document.getElementById('gachaResult');
+  el.innerHTML = results.map(r => {
+    const c = rarityColor(r.skill.rarity);
+    return `<div class="gacha-item" style="border:2px solid ${c};background:rgba(0,0,0,0.25);">
+      <img src="/images/skills/${r.skill.code||r.skill.name||r.skillCode}.png" style="width:48px;height:48px;border-radius:10px;margin-bottom:4px;" onerror="this.style.display='none'">
+      <div style="font-size:1.1rem;margin-bottom:4px;">${rarityEmoji(r.skill.rarity)}</div>
+      <div style="font-weight:700;font-size:1.1rem;color:${c};">${r.skill.name}</div>
+      <div style="color:${c};font-size:0.85rem;margin:2px 0;">[${r.skill.rarity}]</div>
+      <div style="color:#888;font-size:0.82rem;">${r.skill.desc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('dpDisplay').textContent = '勤学点: ' + ((currentPet.diligence_points||0) - results.length*20);
+  loadSkills(); loadPet();
+}
+
+async function loadSkills() {
+  const skills = await api('/api/pet/my-skills');
+  const el = document.getElementById('skillBag');
+  if (!el) return;
+  if (!skills || !skills.length) { el.innerHTML = '<p style="color:#666;">背包空空如也 🎴 去抽卡试试运气！</p>'; return; }
+  el.innerHTML = skills.map(item => {
+    const s = item.skill;
+    if (!s) return '';
+    const c = rarityColor(s.rarity);
+    const equipped = currentPet && currentPet.skills.includes(item.skill_code);
+    const sIcon = '/images/skills/' + item.skill_code + '.png';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;margin-bottom:8px;background:rgba(255,255,255,0.03);border-radius:10px;border-left:4px solid ${c};">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="${sIcon}" style="width:36px;height:36px;border-radius:8px;" onerror="this.style.display='none'">
+        <div>
+          <strong style="color:${c};">${s.name}</strong>
+          <span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.75rem;background:${c}22;color:${c};margin-left:6px;">${s.rarity}</span>
+          <span style="color:#888;font-size:0.85rem;margin-left:4px;">×${item.count}</span>
+          <div style="color:#666;font-size:0.82rem;margin-top:3px;">${s.desc}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        ${equipped ? '<span style=\"color:#4ade80;font-size:0.82rem;padding:6px 10px;\">✓ 已装备</span>' : [1,2,3,4].map(n => '<button onclick=\"equipSkill(\''+item.skill_code+'\','+n+')\" style=\"padding:4px 10px;border:1px solid rgba(108,92,231,0.3);background:rgba(108,92,231,0.1);color:#a78bfa;border-radius:6px;font-size:0.78rem;cursor:pointer;\">槽'+n+'</button>').join('')}}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function equipSkill(code, slot) {
+  const r = await api('/api/pet/equip-skill', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ skillCode: code, slot })
+  });
+  if (r) { toast(r.message); loadPet(); loadSkills(); }
+}
+
+async function loadBattleList() {
+  if (!classId) {
+    const classes = await api('/api/classes/my-joined-classes');
+    if (classes && classes.length) { classId = classes[0].id; localStorage.setItem('currentClassId', classId); }
+  }
+  if (!classId) { const el=document.getElementById('battleList'); if(el) el.innerHTML='<p style="color:#666;">请先加入班级</p>'; return; }
+  const opponents = await api(`/api/battle/opponents/${classId}`);
+  const el = document.getElementById('battleList');
+  if (!el) return;
+  if (!opponents || !opponents.length) { el.innerHTML='<p style="color:#666;">班级内没有其他可挑战的宠物</p>'; return; }
+  el.innerHTML = opponents.map(o => `
+    <div class="opponent-row">
+      <div>
+        <strong style="color:#eee;">${o.username}</strong>
+        <br><span style="color:${o.elementInfo?.color||'#888'};font-size:0.84rem;">${o.species || '?'} Lv.${o.level||1} [${o.rarity||'?'}]</span>
+        <br><span style="color:#666;font-size:0.8rem;">HP:${o.stats?.hp||'?'} ATK:${o.stats?.atk||'?'} DEF:${o.stats?.def||'?'} SPD:${o.stats?.spd||'?'}</span>
+      </div>
+      <button class="btn-fight" onclick="fight(${o.id})">⚔️ 挑战</button>
+    </div>`).join('');
+}
+
+async function fight(defenderId) {
+  const res = await api('/api/battle/fight', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ defenderId, classId })
+  });
+  if (!res) return;
+  const m = document.createElement('div');
+  m.className='modal fade'; m.id='bm';
+  m.innerHTML=`<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content-dark">
+    <div class="modal-header" style="border-bottom-color:rgba(255,255,255,0.08);padding:14px 20px;">
+      <h5 style="margin:0;"><i class="bi bi-sword"></i> 战斗结果</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body" style="padding:20px;">
+      <div style="text-align:center;margin-bottom:16px;">
+        <h4 style="${res.winner==='attacker'?'color:#4ade80':res.winner==='defender'?'color:#f87171':'color:#fbbf24';}">
+          ${res.winner==='attacker'?'🏆 胜利！':res.winner==='defender'?'😢 失败...':'🤝 平局'}
+        </h4>
+      </div>
+      <pre class="battle-log-pre">${res.log}</pre>
+    </div>
+  </div></div>`;
+  document.body.appendChild(m);
+  new bootstrap.Modal(m).show();
+  m.addEventListener('hidden.bs.modal',()=>m.remove());
+}
+
+async function loadWiki() {
+  const [species, skills] = await Promise.all([
+    api('/api/pet/wiki/species'), api('/api/pet/wiki/skills')
+  ]);
+  if (species) renderWikiSpecies(species);
+  if (skills) renderWikiSkills(skills);
+}
+
+function renderWikiSpecies(data) {
+  const el = document.getElementById('wikiSpecies');
+  let h = '';
+  for (const [elem, info] of Object.entries(data)) {
+    h += `<h5 style="color:${info.color};font-weight:700;margin:14px 0 8px;">${info.emoji} ${info.label}</h5><div class="row g-2">`;
+    for (const [rar, sp] of Object.entries(info.rarities)) {
+      const c = rarityColor(rar);
+      h += `<div class="col-md-6 col-lg-4"><div class="wiki-pet-card" style="border-left-color:${c};">
+        <img src="/images/pets/${PET_IMG_MAP[elem+'_'+rar]||''}.png" style="width:56px;height:56px;border-radius:10px;float:right;margin-left:8px;" onerror="this.style.display='none'">
+        <span class="r-${rar}" style="font-weight:700;">[${rar}]</span>
+        <strong style="color:#eee;margin-left:6px;">${sp.cn}</strong>
+        <div style="color:#777;font-size:0.82rem;">${sp.name}</div>
+        <div style="color:#555;font-size:0.8rem;margin-top:4px;">HP:${sp.hp} ATK:${sp.atk} DEF:${sp.def} SPD:${sp.spd}</div>
+      </div></div>`;
+    }
+    h += '</div>';
+  }
+  el.innerHTML = h;
+}
+
+function renderWikiSkills(skills) {
+  const el = document.getElementById('wikiSkills');
+  el.innerHTML = skills.map(s => {
+    const c = rarityColor(s.rarity);
+    return `<div class="wiki-skill-card" style="border-left-color:${c};">
+      <img src="/images/skills/${s.code}.png" style="width:32px;height:32px;border-radius:6px;float:right;" onerror="this.style.display='none'">
+      <strong style="color:${c};">${s.name}</strong>
+      <span style="padding:1px 8px;border-radius:10px;font-size:0.73rem;background:${c}22;color:${c};margin-left:6px;">${s.rarity}</span>
+      <code style="color:#666;font-size:0.78rem;margin-left:4px;">${s.code}</code>
+      <div style="color:#888;font-size:0.83rem;margin-top:3px;">${s.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== 工具函数 =====
+function rarityColor(r) { return {N:'#9ca3af',R:'#60a5fa',SR:'#a78bfa',SSR:'#fbbf24',UR:'#f87171'}[r]||'#888'; }
+function rarityEmoji(r) { return {N:'⚪',R:'🔵',SR:'🟣',SSR:'🟡',UR:'🔴'}[r]||'⚪'; }
+function getEvoInfo(pet) {
+  const map = {N:{n:'R',lv:10,c:50}, R:{n:'SR',lv:20,c:100}, SR:{n:'SSR',lv:30,c:150}, SSR:{n:'UR',lv:40,c:200}};
+  const e = map[pet.rarity];
+  if (!e) return null;
+  const ok = pet.level >= e.lv && pet.diligence_points >= e.c;
+  return ok ? `⏫ 进化 ${pet.rarity} → ${e.n} ✅` : `⏫ 进化 ${pet.rarity} → ${e.n}（需Lv.${e.lv} + ${e.c}勤学点）`;
+}
+
+// 客户端技能映射
+// 宠物图片映射: element_rarity -> filename
+const PET_IMG_MAP = {
+  etymo_N: 'alphabet_bot', etymo_R: 'prefix_hound', etymo_SR: 'suffix_golem',
+  etymo_SSR: 'root_dragon', etymo_UR: 'chronos_logos',
+  order_N: 'comma_float', order_R: 'tense_weaver', order_SR: 'clause_serpent',
+  order_SSR: 'grammar_lich', order_UR: 'syntactic_god',
+  sprachgefuehl_N: 'phonic_bubble', sprachgefuehl_R: 'intonation_bird',
+  sprachgefuehl_SR: 'fluency_nymph', sprachgefuehl_SSR: 'context_weaver',
+  sprachgefuehl_UR: 'the_oracle'
+};
+function petImg(element, rarity) {
+  const name = PET_IMG_MAP[(element||'') + '_' + (rarity||'N')];
+  return name ? '/images/pets/' + name + '.png' : '';
+}
+
+const SKILL_MAP = {
+  ZERO_MISTAKE:{rarity:'UR'},CONTEXT_KING:{rarity:'UR'},NATIVE_SPEAKER:{rarity:'UR'},GRAMMAR_SHIELD:{rarity:'UR'},
+  VOCAB_TORRENT:{rarity:'SSR'},SILENT_SILENCE:{rarity:'SSR'},CRITICAL_READING:{rarity:'SSR'},
+  QUICK_TAP:{rarity:'SR'},LOGIC_PIERCE:{rarity:'SR'},LITTLE_NOTE:{rarity:'SR'},
+  R_PREFIX:{rarity:'R'},R_SUFFIX:{rarity:'R'},R_REVIEW:{rarity:'R'},R_DICT:{rarity:'R'},
+  CHINGLISH:{rarity:'N'},SLEEPY:{rarity:'N'}
+};
+
+loadPet();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

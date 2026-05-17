@@ -1,0 +1,218 @@
+const express = require('express');
+const { run, get, all } = require('../db');
+const { SPECIES, SKILLS, gacha, randomElement, calcStats, calcCP, EVOLUTION, SKILL_SCORES } = require('../game-data');
+
+const router = express.Router();
+
+// 获取/创建宠物蛋
+router.get('/my-pet', (req, res) => {
+  let pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet) {
+    // 自动创建宠物蛋
+    run('INSERT INTO pets (student_id, is_hatched, diligence_points) VALUES (?, 0, 0)', [req.user.id]);
+    pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  }
+  // 计算属性
+  if (pet.is_hatched && pet.species) {
+    const stats = calcStats(pet.hp_base, pet.atk_base, pet.def_base, pet.spd_base, pet.level);
+    const skills = [pet.skill_slot_1, pet.skill_slot_2, pet.skill_slot_3, pet.skill_slot_4].filter(Boolean);
+    pet.currentStats = stats;
+    pet.cp = calcCP(pet, skills);
+    pet.skills = skills;
+    pet.speciesInfo = SPECIES[pet.element]?.[pet.rarity];
+    pet.elementInfo = SPECIES[pet.element];
+  }
+  res.json(pet);
+});
+
+// 孵化宠物蛋 (消耗10勤学点)
+router.post('/hatch', (req, res) => {
+  let pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet) return res.status(404).json({ error: '宠物不存在' });
+  if (pet.is_hatched) return res.status(400).json({ error: '宠物已经孵化了' });
+  if (pet.diligence_points < 10) return res.status(400).json({ error: '需要至少10勤学点孵化' });
+
+  // 随机属性和稀有度
+  const element = randomElement();
+  const roll = Math.random();
+  let rarity;
+  if (roll < 0.02) rarity = 'UR';
+  else if (roll < 0.08) rarity = 'SSR';
+  else if (roll < 0.23) rarity = 'SR';
+  else if (roll < 0.53) rarity = 'R';
+  else rarity = 'N';
+
+  const species = SPECIES[element][rarity];
+
+  run(`UPDATE pets SET is_hatched=1, species=?, element=?, rarity=?, level=1, exp=0,
+    hp_base=?, atk_base=?, def_base=?, spd_base=?, diligence_points=diligence_points-10
+    WHERE student_id=?`,
+    [species.name, element, rarity, species.hp, species.atk, species.def, species.spd, req.user.id]);
+
+  const updated = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  const stats = calcStats(updated.hp_base, updated.atk_base, updated.def_base, updated.spd_base, updated.level);
+  res.json({ message: `🎉 孵化成功！你获得了 ${rarity}级 ${species.cn}！`, pet: updated, stats, speciesInfo: species, elementInfo: SPECIES[element] });
+});
+
+// 进化
+router.post('/evolve', (req, res) => {
+  const pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet || !pet.is_hatched) return res.status(404).json({ error: '没有可进化的宠物' });
+
+  const evo = EVOLUTION[pet.rarity];
+  if (!evo) return res.status(400).json({ error: '已经是最高等级了' });
+  if (pet.level < evo.level) return res.status(400).json({ error: `需要达到 Lv.${evo.level}` });
+  if (pet.diligence_points < evo.cost) return res.status(400).json({ error: `需要 ${evo.cost} 勤学点` });
+
+  const newSpecies = SPECIES[pet.element][evo.next];
+  run(`UPDATE pets SET rarity=?, hp_base=?, atk_base=?, def_base=?, spd_base=?, diligence_points=diligence_points-?
+    WHERE student_id=?`,
+    [evo.next, newSpecies.hp, newSpecies.atk, newSpecies.def, newSpecies.spd, evo.cost, req.user.id]);
+
+  res.json({
+    message: `⏫ 进化成功！${pet.rarity} → ${evo.next} ${newSpecies.cn}！`,
+    newRarity: evo.next, speciesInfo: newSpecies
+  });
+});
+
+// 抽卡 (消耗20勤学点)
+router.post('/gacha', (req, res) => {
+  const pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet) return res.status(404).json({ error: '宠物不存在' });
+  if (pet.diligence_points < 20) return res.status(400).json({ error: '需要至少20勤学点抽卡' });
+
+  const skillCode = gacha();
+  const skill = SKILLS[skillCode];
+
+  // 检查背包是否已有
+  const existing = get('SELECT * FROM skill_inventory WHERE student_id=? AND skill_code=?', [req.user.id, skillCode]);
+  if (existing) {
+    run('UPDATE skill_inventory SET count=count+1 WHERE id=?', [existing.id]);
+  } else {
+    run('INSERT INTO skill_inventory (student_id, skill_code) VALUES (?, ?)', [req.user.id, skillCode]);
+  }
+
+  run('UPDATE pets SET diligence_points=diligence_points-20 WHERE student_id=?', [req.user.id]);
+
+  res.json({ message: `🎴 抽到技能！`, skillCode, skill });
+});
+
+// 获取技能背包
+router.get('/my-skills', (req, res) => {
+  const inventory = all('SELECT * FROM skill_inventory WHERE student_id=?', [req.user.id]);
+  const enriched = inventory.map(item => ({
+    ...item,
+    skill: SKILLS[item.skill_code]
+  }));
+  res.json(enriched);
+});
+
+// 装配技能
+router.post('/equip-skill', (req, res) => {
+  const { skillCode, slot } = req.body; // slot: 1-4
+  if (!skillCode || slot < 1 || slot > 4) return res.status(400).json({ error: '参数无效' });
+
+  const pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet || !pet.is_hatched) return res.status(400).json({ error: '请先孵化宠物' });
+
+  // 检查背包
+  const inv = get('SELECT * FROM skill_inventory WHERE student_id=? AND skill_code=? AND count>0', [req.user.id, skillCode]);
+  if (!inv) return res.status(404).json({ error: '背包中没有该技能' });
+
+  // 去重检查
+  const currentSlots = [pet.skill_slot_1, pet.skill_slot_2, pet.skill_slot_3, pet.skill_slot_4];
+  const targetSlot = `skill_slot_${slot}`;
+  const sameSkillSlot = currentSlots.findIndex((s, i) => s === skillCode && i + 1 !== slot);
+  if (sameSkillSlot >= 0) return res.status(400).json({ error: '相同技能不能重复装配' });
+
+  // 归还旧技能
+  const oldSkill = pet[targetSlot];
+  if (oldSkill) {
+    const oldInv = get('SELECT * FROM skill_inventory WHERE student_id=? AND skill_code=?', [req.user.id, oldSkill]);
+    if (oldInv) run('UPDATE skill_inventory SET count=count+1 WHERE id=?', [oldInv.id]);
+    else run('INSERT INTO skill_inventory (student_id, skill_code, count) VALUES (?,?,1)', [req.user.id, oldSkill]);
+  }
+
+  // 装备新技能
+  run(`UPDATE pets SET ${targetSlot}=? WHERE student_id=?`, [skillCode, req.user.id]);
+  run('UPDATE skill_inventory SET count=count-1 WHERE id=?', [inv.id]);
+
+  // 清理count=0的
+  run('DELETE FROM skill_inventory WHERE count<=0 AND student_id=?', [req.user.id]);
+
+  res.json({ message: '技能装配成功！', skillCode, slot });
+});
+
+// 卸下技能
+router.post('/unequip-skill', (req, res) => {
+  const { slot } = req.body;
+  if (!slot || slot < 1 || slot > 4) return res.status(400).json({ error: '参数无效' });
+
+  const pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet) return res.status(400).json({ error: '宠物不存在' });
+
+  const targetSlot = `skill_slot_${slot}`;
+  const oldSkill = pet[targetSlot];
+  if (!oldSkill) return res.status(400).json({ error: '该槽位没有技能' });
+
+  run(`UPDATE pets SET ${targetSlot}=NULL WHERE student_id=?`, [req.user.id]);
+  const inv = get('SELECT * FROM skill_inventory WHERE student_id=? AND skill_code=?', [req.user.id, oldSkill]);
+  if (inv) run('UPDATE skill_inventory SET count=count+1 WHERE id=?', [inv.id]);
+  else run('INSERT INTO skill_inventory (student_id, skill_code, count) VALUES (?,?,1)', [req.user.id, oldSkill]);
+
+  res.json({ message: '技能已卸下' });
+});
+
+// 排行榜 (需要班级上下文)
+router.get('/leaderboard', (req, res) => {
+  const classId = req.query.classId;
+  if (!classId) return res.status(400).json({ error: '需要班级ID' });
+
+  // 验证权限
+  const cls = get('SELECT * FROM classes WHERE id=?', [classId]);
+  if (!cls) return res.status(404).json({ error: '班级不存在' });
+
+  const members = all(`
+    SELECT u.id, u.username, p.* FROM users u
+    JOIN class_members cm ON cm.student_id = u.id
+    LEFT JOIN pets p ON p.student_id = u.id
+    WHERE cm.class_id = ?
+  `, [classId]);
+
+  const leaderboard = members.map(m => {
+    if (!m.species) return { username: m.username, cp: 0, hatched: false, rarity: null };
+    const skills = [m.skill_slot_1, m.skill_slot_2, m.skill_slot_3, m.skill_slot_4].filter(Boolean);
+    const cp = calcCP(m, skills);
+    return { username: m.username, cp, hatched: true, rarity: m.rarity, element: m.element, level: m.level, species: m.species };
+  }).sort((a, b) => b.cp - a.cp);
+
+  res.json(leaderboard);
+});
+
+// 百科全书 - 获取所有物种
+router.get('/wiki/species', (req, res) => {
+  const data = {};
+  for (const [element, info] of Object.entries(SPECIES)) {
+    data[element] = {
+      label: info.label,
+      color: info.color,
+      emoji: info.emoji,
+      beats: info.beats,
+      rarities: {}
+    };
+    for (const [rarity, species] of Object.entries(info)) {
+      if (['label','color','emoji','beats'].includes(rarity)) continue;
+      const stats = calcStats(species.hp, species.atk, species.def, species.spd, 1);
+      data[element].rarities[rarity] = { ...species, statsAt1: stats };
+    }
+  }
+  res.json(data);
+});
+
+// 百科全书 - 获取所有技能
+router.get('/wiki/skills', (req, res) => {
+  const data = Object.entries(SKILLS).map(([code, skill]) => ({ code, ...skill }));
+  res.json(data);
+});
+
+module.exports = router;

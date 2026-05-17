@@ -1,0 +1,78 @@
+const express = require('express');
+const crypto = require('crypto');
+const { run, get, all } = require('../db');
+
+const router = express.Router();
+
+// 创建班级（教师）
+router.post('/create', (req, res) => {
+  if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可创建班级' });
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: '班级名称不能为空' });
+
+  const inviteCode = crypto.randomBytes(3).toString('hex').toUpperCase();
+  try {
+    const result = run('INSERT INTO classes (name, teacher_id, invite_code) VALUES (?, ?, ?)', [name, req.user.id, inviteCode]);
+    res.json({ message: '班级创建成功', classId: result.lastInsertRowid, inviteCode });
+  } catch (e) {
+    res.status(500).json({ error: '创建失败' });
+  }
+});
+
+// 获取教师创建的班级列表
+router.get('/my-classes', (req, res) => {
+  if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
+  const classes = all('SELECT * FROM classes WHERE teacher_id = ? ORDER BY created_at DESC', [req.user.id]);
+  res.json(classes);
+});
+
+// 获取学生加入的班级列表
+router.get('/my-joined-classes', (req, res) => {
+  if (req.user.role !== 'student') return res.status(403).json({ error: '仅学生可访问' });
+  const classes = all(`
+    SELECT c.* FROM classes c
+    JOIN class_members cm ON cm.class_id = c.id
+    WHERE cm.student_id = ?
+    ORDER BY cm.joined_at DESC
+  `, [req.user.id]);
+  res.json(classes);
+});
+
+// 加入班级（学生）
+router.post('/join', (req, res) => {
+  const { inviteCode } = req.body;
+  if (!inviteCode) return res.status(400).json({ error: '请提供邀请码' });
+
+  const cls = get('SELECT * FROM classes WHERE invite_code = ?', [inviteCode.toUpperCase()]);
+  if (!cls) return res.status(404).json({ error: '邀请码无效' });
+
+  const existing = get('SELECT * FROM class_members WHERE class_id = ? AND student_id = ?', [cls.id, req.user.id]);
+  if (existing) return res.status(400).json({ error: '你已经加入了该班级' });
+
+  run('INSERT INTO class_members (class_id, student_id) VALUES (?, ?)', [cls.id, req.user.id]);
+  res.json({ message: '加入成功', classId: cls.id, className: cls.name });
+});
+
+// 获取班级成员（教师）
+router.get('/:id/members', (req, res) => {
+  const cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+  if (!cls) return res.status(403).json({ error: '无权访问此班级' });
+
+  const members = all(`
+    SELECT u.username, u.id, cm.joined_at FROM users u
+    JOIN class_members cm ON cm.student_id = u.id
+    WHERE cm.class_id = ?
+  `, [req.params.id]);
+
+  res.json({ class: cls, members });
+});
+
+// 删除班级（教师）
+router.delete('/:id', (req, res) => {
+  const cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+  if (!cls) return res.status(403).json({ error: '无权删除此班级' });
+  run('DELETE FROM classes WHERE id = ?', [req.params.id]);
+  res.json({ message: '班级已删除' });
+});
+
+module.exports = router;

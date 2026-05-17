@@ -1,0 +1,156 @@
+const initSqlJs = require('sql.js');
+const path = require('path');
+const fs = require('fs');
+
+const DB_PATH = path.join(__dirname, 'classroom.db');
+let db = null;
+
+async function initDB() {
+  const SQL = await initSqlJs();
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const fileBuffer = fs.readFileSync(DB_PATH);
+      db = new SQL.Database(fileBuffer);
+    } else {
+      db = new SQL.Database();
+    }
+  } catch (e) {
+    db = new SQL.Database();
+  }
+
+  // ========== 原有表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT CHECK(role IN ('teacher','student')) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS classes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    teacher_id INTEGER NOT NULL,
+    invite_code TEXT UNIQUE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (teacher_id) REFERENCES users(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS class_members (
+    class_id INTEGER,
+    student_id INTEGER,
+    joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (class_id, student_id),
+    FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS assignments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    due_date TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    assignment_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    content TEXT,
+    file_path TEXT,
+    grade INTEGER,
+    feedback TEXT,
+    submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  // ========== 宠物系统表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS pets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER UNIQUE NOT NULL,
+    species TEXT,
+    element TEXT CHECK(element IN ('etymo','order','sprachgefuehl')),
+    rarity TEXT CHECK(rarity IN ('N','R','SR','SSR','UR')),
+    level INTEGER DEFAULT 1,
+    exp INTEGER DEFAULT 0,
+    diligence_points INTEGER DEFAULT 0,
+    is_hatched INTEGER DEFAULT 0,
+    is_evolving INTEGER DEFAULT 0,
+    skill_slot_1 TEXT,
+    skill_slot_2 TEXT,
+    skill_slot_3 TEXT,
+    skill_slot_4 TEXT,
+    hp_base INTEGER,
+    atk_base INTEGER,
+    def_base INTEGER,
+    spd_base INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS skill_inventory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    skill_code TEXT NOT NULL,
+    count INTEGER DEFAULT 1,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS battles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    attacker_student_id INTEGER NOT NULL,
+    defender_student_id INTEGER NOT NULL,
+    winner_id INTEGER,
+    battle_log TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (attacker_student_id) REFERENCES users(id),
+    FOREIGN KEY (defender_student_id) REFERENCES users(id)
+  )`);
+
+  saveDB();
+  return db;
+}
+
+function saveDB() {
+  if (db) {
+    const data = db.export();
+    const buffer = Buffer.from(data);
+    fs.writeFileSync(DB_PATH, buffer);
+  }
+}
+
+function run(sql, params = []) {
+  db.run(sql, params);
+  saveDB();
+  try {
+    const r = db.exec("SELECT last_insert_rowid()");
+    return { lastInsertRowid: r[0]?.values[0]?.[0] || 0 };
+  } catch(e) { return { lastInsertRowid: 0 }; }
+}
+
+function get(sql, params = []) {
+  const result = db.exec(sql, params);
+  if (!result.length || !result[0].values.length) return null;
+  const columns = result[0].columns;
+  const values = result[0].values[0];
+  const obj = {};
+  columns.forEach((col, i) => { obj[col] = values[i]; });
+  return obj;
+}
+
+function all(sql, params = []) {
+  const result = db.exec(sql, params);
+  if (!result.length) return [];
+  const columns = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    columns.forEach((col, i) => { obj[col] = row[i]; });
+    return obj;
+  });
+}
+
+module.exports = { initDB, run, get, all };
