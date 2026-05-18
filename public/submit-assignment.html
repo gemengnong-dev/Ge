@@ -26,6 +26,12 @@
         <label>你的答案/内容</label>
         <textarea class="form-control" id="content" rows="6" placeholder="输入作业内容..."></textarea>
       </div>
+      <div class="mb-3">
+        <label>上传附件（图片、Word、PPT、PDF，最多5个）</label>
+        <input type="file" class="form-control" id="fileInput" multiple accept=".jpg,.jpeg,.png,.gif,.bmp,.doc,.docx,.ppt,.pptx,.pdf">
+        <div id="filePreview" class="mt-2"></div>
+      </div>
+      <div id="existingFiles" class="mb-3"></div>
       <button type="submit" class="btn btn-success">提交作业</button>
     </form>
     <hr>
@@ -58,12 +64,33 @@
         document.getElementById('assTitle').textContent = ass.title;
         document.getElementById('assDesc').textContent = ass.description || '';
         document.getElementById('assDue').textContent = ass.due_date ? '截止: ' + new Date(ass.due_date).toLocaleString() : '';
+        
+        // 显示教师附件
+        if (ass.attachments && ass.attachments.length > 0) {
+          let html = '<p><strong>教师附件：</strong></p><ul>';
+          ass.attachments.forEach(url => {
+            html += `<li><a href="${url}" target="_blank">${url.split('/').pop()}</a></li>`;
+          });
+          html += '</ul>';
+          document.getElementById('assDesc').innerHTML += html;
+        }
       }
 
       // 获取已有提交
       const sub = await api(`/api/assignments/my-submission/${assignmentId}`);
       if (sub) {
         document.getElementById('content').value = sub.content || '';
+        
+        // 显示已提交的文件
+        if (sub.files && sub.files.length > 0) {
+          let html = '<p><strong>已提交的文件：</strong></p><ul>';
+          sub.files.forEach(f => {
+            html += `<li><a href="${f.file_path}" target="_blank">${f.file_name}</a></li>`;
+          });
+          html += '</ul>';
+          document.getElementById('existingFiles').innerHTML = html;
+        }
+        
         if (sub.grade !== null) {
           document.getElementById('gradeSection').style.display = 'block';
           document.getElementById('grade').textContent = sub.grade;
@@ -75,14 +102,28 @@
     document.getElementById('submitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const content = document.getElementById('content').value;
-      const res = await api('/api/assignments/submit', {
+      const fileInput = document.getElementById('fileInput');
+      
+      const formData = new FormData();
+      formData.append('assignmentId', assignmentId);
+      formData.append('content', content);
+      
+      for (const file of fileInput.files) {
+        formData.append('files', file);
+      }
+      
+      const res = await fetch('/api/assignments/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assignmentId: parseInt(assignmentId), content })
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
       });
-      if (res) {
+      
+      const data = await res.json();
+      if (data.message) {
         alert('提交成功！');
         location.reload();
+      } else {
+        alert('提交失败：' + (data.error || '未知错误'));
       }
     });
 

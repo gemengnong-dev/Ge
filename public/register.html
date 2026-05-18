@@ -20,27 +20,135 @@
       </div>
       <div class="mb-3">
         <label>角色</label>
-        <select class="form-select" id="role" required>
+        <select class="form-select" id="role" required onchange="toggleFields()">
           <option value="">选择角色</option>
           <option value="teacher">👨‍🏫 教师</option>
           <option value="student">👨‍🎓 学生</option>
         </select>
+      </div>
+      <!-- 学生实名（仅学生显示） -->
+      <div class="mb-3" id="studentInfoGroup" style="display:none;">
+        <label>真实姓名</label>
+        <input type="text" class="form-control" id="realName" placeholder="输入真实姓名">
+        <label class="mt-2">学号</label>
+        <input type="text" class="form-control" id="studentId" placeholder="输入学号">
+        <div class="row mt-2">
+          <div class="col-6">
+            <label>年段</label>
+            <select class="form-select" id="gradeLevel">
+              <option value="">选择年段</option>
+              <option value="高一">高一</option>
+              <option value="高二">高二</option>
+              <option value="高三">高三</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label>班级</label>
+            <select class="form-select" id="classNumber">
+              <option value="">选择班级</option>
+              <option value="1">1班</option>
+              <option value="2">2班</option>
+              <option value="3">3班</option>
+              <option value="4">4班</option>
+              <option value="5">5班</option>
+              <option value="6">6班</option>
+              <option value="7">7班</option>
+              <option value="8">8班</option>
+              <option value="9">9班</option>
+              <option value="10">10班</option>
+              <option value="11">11班</option>
+              <option value="12">12班</option>
+              <option value="13">13班</option>
+              <option value="14">14班</option>
+              <option value="15">15班</option>
+              <option value="16">16班</option>
+              <option value="17">17班</option>
+              <option value="18">18班</option>
+              <option value="19">19班</option>
+              <option value="20">20班</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <!-- 教师密码+班级（仅教师显示） -->
+      <div class="mb-3" id="teacherPwdGroup" style="display:none;">
+        <label>教师注册密码</label>
+        <input type="password" class="form-control" id="teacherPwd" placeholder="输入教师密码">
+        <div class="row mt-2">
+          <div class="col-6">
+            <label>年段</label>
+            <select class="form-select" id="teacherGradeLevel">
+              <option value="">选择年段</option>
+              <option value="高一">高一</option>
+              <option value="高二">高二</option>
+              <option value="高三">高三</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label>班级</label>
+            <select class="form-select" id="teacherClassNumber">
+              <option value="">选择班级</option>
+              <option value="1">1班</option><option value="2">2班</option><option value="3">3班</option><option value="4">4班</option><option value="5">5班</option>
+              <option value="6">6班</option><option value="7">7班</option><option value="8">8班</option><option value="9">9班</option><option value="10">10班</option>
+              <option value="11">11班</option><option value="12">12班</option><option value="13">13班</option><option value="14">14班</option><option value="15">15班</option>
+              <option value="16">16班</option><option value="17">17班</option><option value="18">18班</option><option value="19">19班</option><option value="20">20班</option>
+            </select>
+          </div>
+        </div>
       </div>
       <button type="submit" class="btn btn-success w-100">立即注册</button>
     </form>
     <p class="mt-3 text-center">已有账号？<a href="/login.html">登录</a></p>
   </div>
   <script>
+    // 根据角色显示/隐藏字段
+    function toggleFields() {
+      const role = document.getElementById('role').value;
+      document.getElementById('studentInfoGroup').style.display = role === 'student' ? 'block' : 'none';
+      document.getElementById('teacherPwdGroup').style.display = role === 'teacher' ? 'block' : 'none';
+    }
+    
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
       const role = document.getElementById('role').value;
-      if (!username || !password || !role) return alert('请填写所有字段');
+      const realName = document.getElementById('realName').value.trim();
+      const studentId = document.getElementById('studentId').value.trim();
+      const gradeLevel = document.getElementById('gradeLevel').value;
+      const classNumber = document.getElementById('classNumber').value;
+      const teacherPwd = document.getElementById('teacherPwd').value;
+      
+      if (!username || !password || !role) return alert('请填写所有必填字段');
+      if (role === 'student') {
+        if (!realName) return alert('学生必须填写真实姓名');
+        if (!studentId) return alert('学生必须填写学号');
+        if (!gradeLevel) return alert('学生必须选择年段');
+        if (!classNumber) return alert('学生必须选择班级');
+      }
+      if (role === 'teacher' && !teacherPwd) return alert('教师必须填写注册密码');
+      
+      const body = { username, password, role };
+      if (role === 'student') {
+        body.realName = realName;
+        body.studentId = studentId;
+        body.gradeLevel = gradeLevel;
+        body.classNumber = classNumber;
+      }
+      if (role === 'teacher') {
+        if (!teacherPwd) return alert('教师必须填写注册密码');
+        const teacherGrade = document.getElementById('teacherGradeLevel').value;
+        const teacherClass = document.getElementById('teacherClassNumber').value;
+        if (!teacherGrade || !teacherClass) return alert('教师必须选择年段和班级');
+        body.teacherPwd = teacherPwd;
+        body.gradeLevel = teacherGrade;
+        body.classNumber = teacherClass;
+      }
+      
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, role })
+        body: JSON.stringify(body)
       });
       const data = await res.json();
       if (res.ok) {

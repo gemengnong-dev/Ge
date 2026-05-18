@@ -100,6 +100,23 @@ router.post('/fight', (req, res) => {
     log.push(`\n🤝 平局！`);
   }
 
+  // 给获胜者加EXP
+  if (winnerId) {
+    const expGain = 30;
+    const winnerPet = winnerId === req.user.id ? attackerPet : defenderPet;
+    let newExp = (winnerPet.exp || 0) + expGain;
+    let newLevel = winnerPet.level;
+    const msgs = [];
+    while (newExp >= 100) {
+      newExp -= 100;
+      newLevel++;
+      const evo = require('./pet.js').EVOLUTION; // 检查进化
+      msgs.push(` 升级到 Lv.${newLevel}！`);
+    }
+    run(`UPDATE pets SET exp=?, level=? WHERE student_id=?`, [newExp, newLevel, winnerId]);
+    log.push(`\n✨ ${winnerPet.species} 获得 ${expGain} EXP！${msgs.join('')}`);
+  }
+
   // 保存战斗记录
   run(`INSERT INTO battles (attacker_student_id, defender_student_id, winner_id, battle_log) VALUES (?, ?, ?, ?)`,
     [req.user.id, defenderId, winnerId || null, log.join('\n')]);

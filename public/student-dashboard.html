@@ -31,96 +31,98 @@
     .card-modern:hover { border-color: rgba(108,92,231,0.4); transform: translateY(-1px); }
     .card-title-sm { font-size: 1rem; font-weight: 600; color: #c4b5fd; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
     .btn-primary-custom {
-      background: linear-gradient(135deg, #6c5ce7, #a855f7);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 20px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.2s;
+      background: linear-gradient(135deg, #6c5ce7, #a855f7); color: #fff; border: none;
+      border-radius: 8px; padding: 8px 20px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
     }
     .btn-primary-custom:hover { opacity: 0.85; color: #fff; }
     .btn-green-custom {
-      background: linear-gradient(135deg, #059669, #10b981);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 20px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.2s;
+      background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none;
+      border-radius: 8px; padding: 8px 20px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
     }
     .btn-green-custom:hover { opacity: 0.85; color: #fff; }
     .btn-pet-card {
       background: linear-gradient(135deg, rgba(108,92,231,0.18), rgba(168,85,247,0.18));
-      border: 1px solid rgba(108,92,231,0.35);
-      border-radius: 14px;
-      padding: 28px 20px;
-      text-align: center;
-      text-decoration: none !important;
-      color: inherit;
-      display: block;
-      transition: all 0.25s;
-      height: 100%;
+      border: 1px solid rgba(108,92,231,0.35); border-radius: 14px; padding: 20px;
+      text-align: center; text-decoration: none !important; color: inherit; display: block; transition: all 0.25s; height: 100%;
     }
-    .btn-pet-card:hover { border-color: rgba(108,92,231,0.65); background: linear-gradient(135deg, rgba(108,92,231,0.28), rgba(168,85,247,0.28)); transform: translateY(-2px); }
-    .pet-icon { font-size: 2.4rem; margin-bottom: 10px; }
-    .pet-title { font-size: 1.1rem; font-weight: 700; color: #a78bfa; margin-bottom: 4px; }
-    .pet-desc { font-size: 0.82rem; color: #999; }
+    .btn-pet-card:hover { border-color: rgba(108,92,231,0.65); transform: translateY(-2px); }
+    .pet-icon { font-size: 2rem; margin-bottom: 6px; }
+    .pet-title { font-size: 1rem; font-weight: 700; color: #a78bfa; margin-bottom: 4px; }
+    .pet-desc { font-size: 0.8rem; color: #999; }
     .class-item {
-      background: rgba(30,30,60,0.5);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      background: rgba(30,30,60,0.5); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .class-name { font-size: 1.05rem; font-weight: 600; color: #fff; }
-    .class-code { font-size: 0.85rem; color: #888; margin-top: 2px; }
-    .section-title { font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .form-control-dark {
-      background: rgba(0,0,0,0.25);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: #e8e8e8;
-      border-radius: 8px;
-      padding: 9px 14px;
+    .section-title {
+      font-size: 1.08rem; font-weight: 700; color: #fff; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 6px;
     }
-    .form-control-dark::placeholder { color: #666; }
-    .form-control-dark:focus { border-color: #6c5ce7; outline: none; box-shadow: 0 0 0 3px rgba(108,92,231,0.15); }
+    .rule-table {
+      width: 100%; font-size: 0.84rem;
+    }
+    .rule-table th {
+      background: rgba(108,92,231,0.15); color: #c4b5fd; font-weight: 600;
+      padding: 7px 10px; text-align: left; border: none;
+    }
+    .rule-table td {
+      padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top;
+    }
+    .rule-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .points-badge {
+      display: inline-block; background: linear-gradient(135deg, #f39c12, #e74c3c);
+      color: #fff; border-radius: 10px; padding: 1px 9px; font-size: 0.76rem; font-weight: 700;
+    }
+    .member-avatar {
+      width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 0.95rem; font-weight: 700; flex-shrink: 0;
+    }
+    .member-card {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 10px; margin-bottom: 6px; transition: background 0.15s;
+    }
+    .member-card:hover { background: rgba(255,255,255,0.05); }
+    .member-info { flex: 1; }
+    .member-name { font-weight: 600; font-size: 0.92rem; color: #fff; }
+    .member-role { font-size: 0.78rem; color: #888; }
+    .teacher-badge {
+      background: linear-gradient(135deg, #f39c12, #e67e22); color: #fff;
+      padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    }
+    .student-badge {
+      background: rgba(108,92,231,0.2); color: #a78bfa;
+      padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+    }
     .btn-logout {
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.15);
-      color: #bbb;
-      border-radius: 8px;
-      padding: 5px 14px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.2s;
+      background: transparent; border: 1px solid rgba(255,255,255,0.15); color: #bbb;
+      border-radius: 8px; padding: 5px 14px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
     }
     .btn-logout:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+    .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .rules-grid { grid-template-columns: 1fr; } }
+    .stat-number { font-size: 1.6rem; font-weight: 800; color: #a78bfa; }
+    .stat-label { font-size: 0.78rem; color: #888; }
   </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="container d-flex justify-content-between align-items-center">
-    <span class="brand"><i bi bi-book"></i> 学生控制台</span>
+    <span class="brand"><i class="bi bi-book"></i> 学生控制台</span>
     <button class="btn-logout" onclick="logout()">退出登录</button>
   </div>
 </div>
 
-<div class="container mt-4" style="max-width:900px;">
+<div class="container mt-4" style="max-width:1000px;">
+  <!-- Top row: Class + Pet -->
   <div class="row g-3 mb-4">
     <div class="col-md-7">
       <div class="card-modern">
-        <div class="card-title-sm"><i class="bi bi-link-45deg"></i> 加入班级</div>
-        <div class="input-group">
-          <input type="text" class="form-control form-control-dark" id="inviteCode" placeholder="输入老师提供的邀请码">
-          <button class="btn-green-custom" onclick="joinClass()">加入班级</button>
-        </div>
+        <div class="card-title-sm"><i class="bi bi-people-fill"></i> 我的班级</div>
+        <div id="classList"></div>
       </div>
     </div>
     <div class="col-md-5">
@@ -132,45 +134,177 @@
     </div>
   </div>
 
-  <div class="section-title"><i class="bi bi-journal-bookmark"></i> 我的班级</div>
-  <div id="classList"></div>
+  <!-- Row 2: Rules + Members -->
+  <div class="row g-3 mb-4">
+    <!-- Left: Rules -->
+    <div class="col-md-6">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-shield-check"></i> 勤学点获取规则</div>
+        <table class="rule-table">
+          <thead><tr><th>行为</th><th>勤学点</th></tr></thead>
+          <tbody id="ruleBody"></tbody>
+        </table>
+        <div style="margin-top:10px;padding:8px 12px;background:rgba(243,156,18,0.08);border:1px solid rgba(243,156,18,0.15);border-radius:8px;font-size:0.82rem;color:#fbbf24;">
+          💡 提示：勤学点和经验值等量增加（1:1），可用于宠物进化、技能抽卡！
+        </div>
+      </div>
+    </div>
+    <!-- Right: Class Members -->
+    <div class="col-md-6">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-person-lines-fill"></i> 班级成员</div>
+        <div id="memberList"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
+console.log('=== student-dashboard loaded ===');
+console.log('=== URL:', location.href);
+// 从 URL 参数读取 token（localStorage 被阻止时的备用方案）
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('token')) {
+  console.log('=== Found token in URL, length=', urlParams.get('token').length);
+  try {
+    localStorage.setItem('token', urlParams.get('token'));
+    localStorage.setItem('username', decodeURIComponent(urlParams.get('u') || ''));
+    localStorage.setItem('role', urlParams.get('r') || 'student');
+    // 清理 URL，去掉 token 参数
+    history.replaceState({}, '', location.pathname);
+  } catch(e) {
+    console.warn('localStorage 仍不可用:', e);
+  }
+}
 const token = localStorage.getItem('token');
+let myClassId = null;
+
 async function api(url, opts = {}) {
-  opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
-  const r = await fetch(url, opts);
-  if (r.status === 401 || r.status === 403) return logout();
-  return r.json();
+  try {
+    opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+    const r = await fetch(url, opts);
+    if (r.status === 401 || r.status === 403) {
+      const errText = await r.text().catch(() => '');
+      console.error('=== 401/403 on', url, 'status:', r.status, 'body:', errText, 'token=', token ? token.substring(0,30)+'...' : 'NULL');
+      const errMsg = errText || ('HTTP ' + r.status);
+      document.body.innerHTML = `<div style="padding:40px;text-align:center;color:#f87171;font-family:system-ui;">
+        <h2>⚠️ 认证失败</h2><p>请求: ${url}</p><p>状态: ${r.status}</p><pre style="text-align:left;background:#1e1e2e;padding:16px;border-radius:8px;margin-top:12px;color:#fbbf24;">${errMsg}</pre>
+        <p style="margin-top:16px;">Token前30字符: ${token ? token.substring(0,30)+'...' : '(空)'}</p>
+        <button onclick="location.href='/login.html'" style="margin-top:16px;padding:10px 24px;background:#6c5ce7;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem;">返回登录</button>
+      </div>`;
+      return null;
+    }
+    if (!r.ok) console.warn('API warning:', url, r.status);
+    return await r.json();
+  } catch(e) {
+    console.error('API error:', url, e.message);
+    return null;
+  }
 }
 function logout() { localStorage.clear(); location.href = '/login.html'; }
 
-async function loadClasses() {
-  const classes = await api('/api/classes/my-joined-classes');
-  const el = document.getElementById('classList');
-  if (!classes || !classes.length) {
-    el.innerHTML = '<div class="class-item" style="justify-content:center;color:#666;">暂无班级，请输入邀请码加入</div>';
-    return;
-  }
-  el.innerHTML = classes.map(c => `
-    <div class="class-item">
-      <div>
-        <div class="class-name">${c.name}</div>
-        <div class="class-code">邀请码：${c.invite_code}</div>
-      </div>
-      <a href="/student-class.html?id=${c.id}" class="btn-green-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;">查看作业</a>
-    </div>`).join('');
+// ========== 规则数据 ==========
+const rules = [
+  // 英语学科
+      ['作业全对 + 书写工整', '+1'],
+      ['作业进步明显', '+2'],
+      ['按时完成背书任务', '+1'],
+      ['每周整理错题本', '+2'],
+      ['英语考试班级前10名', '+10'],
+      ['英语考试进步前5名', '+7'],
+      ['担任英语小老师辅导同学', '+1'],
+      ['英语活动/竞赛参与', '+5'],
+  // 班级管理
+      ['周全勤（无迟到早退）', '+3'],
+      ['认真完成值日任务', '+1'],
+      ['主动承担额外劳动', '+2'],
+      ['班干部认真履职', '+5'],
+      ['参与班级/学校活动', '+3'],
+      ['拾金不昧/助人为乐', '+2'],
+      ['为班级争得荣誉', '+10']
+];
+
+function renderRules() {
+  document.getElementById('ruleBody').innerHTML = rules.map(r =>
+    `<tr><td>${r[0]}</td><td><span class="points-badge">${r[1]}</span></td></tr>`
+  ).join('');
 }
 
-async function joinClass() {
-  const code = document.getElementById('inviteCode').value.trim();
-  if (!code) return alert('请输入邀请码');
-  const res = await api('/api/classes/join', {
-    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({inviteCode: code})
-  });
-  if (res) { alert(res.message); document.getElementById('inviteCode').value = ''; loadClasses(); }
+// ========== 班级列表 ==========
+async function loadClasses() {
+  try {
+    const classes = await api('/api/classes/my-joined-classes');
+    const el = document.getElementById('classList');
+    if (!classes || !classes.length) {
+      el.innerHTML = '<div style="color:#888;padding:12px 0;">暂无班级</div>';
+      return;
+    }
+    el.innerHTML = classes.map(c => `
+      <div class="class-item">
+        <div>
+          <div class="class-name">${c.name}</div>
+        </div>
+        <a href="/student-class.html?id=${c.id}" class="btn-green-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;">查看作业</a>
+      </div>`).join('');
+    if (classes.length > 0) {
+      myClassId = classes[0].id;
+      loadMembers(myClassId);
+    }
+  } catch(e) {
+    console.error('loadClasses error:', e);
+    document.getElementById('classList').innerHTML = '<div style="color:#ef4444;padding:12px 0;">加载失败，请刷新重试</div>';
+  }
 }
+
+// ========== 成员列表 ==========
+async function loadMembers(classId) {
+  try {
+    const res = await api('/api/classes/' + classId + '/members');
+    const el = document.getElementById('memberList');
+    if (!res || !res.members || !res.members.length) {
+      el.innerHTML = '<div style="color:#888;font-size:0.88rem;">暂无成员信息</div>';
+      return;
+    }
+
+    // Separate teacher and students
+    let teacherHtml = '';
+    let studentHtml = '';
+
+    // Try to get teacher info
+    if (res.class) {
+      teacherHtml = `
+        <div class="member-card" style="border-color:rgba(243,156,18,0.2);">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#f39c12,#e67e22);">👨‍🏫</div>
+          <div class="member-info">
+            <div class="member-name">${res.class.name.replace(/\(.*\)/,'')}班 老师</div>
+            <div class="member-role">班主任</div>
+          </div>
+          <span class="teacher-badge">教师</span>
+        </div>`;
+    }
+
+    studentHtml = res.members.map(m => {
+      const colors = ['#6c5ce7','#00b894','#0984e3','#e17055','#fdcb6e','#e84393'];
+      const ci = m.id % colors.length;
+      return `<div class="member-card">
+        <div class="member-avatar" style="background:${colors[ci]}22;color:${colors[ci]};">${(m.username||'?').charAt(0).toUpperCase()}</div>
+        <div class="member-info">
+          <div class="member-name">${m.username}</div>
+          <div class="member-role">加入于 ${m.joined_at ? m.joined_at.split('T')[0] : '未知'}</div>
+        </div>
+        <span class="student-badge">学生</span>
+      </div>`;
+    }).join('');
+
+    el.innerHTML = `<div style="margin-bottom:8px;">
+      <span style="font-size:0.82rem;color:#888;" id="memberCount">${(res.members||[]).length} 名学生</span>
+    </div>` + teacherHtml + studentHtml;
+  } catch(e) {
+    document.getElementById('memberList').innerHTML = '<div style="color:#888;font-size:0.88rem;">加载失败</div>';
+  }
+}
+
+renderRules();
 loadClasses();
 </script>
 </body>

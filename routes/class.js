@@ -55,7 +55,15 @@ router.post('/join', (req, res) => {
 
 // 获取班级成员（教师）
 router.get('/:id/members', (req, res) => {
-  const cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+  let cls;
+  if (req.user.role === 'teacher') {
+    cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+  } else {
+    // 学生：验证自己是该班级成员
+    const membership = get('SELECT * FROM class_members WHERE class_id = ? AND student_id = ?', [req.params.id, req.user.id]);
+    if (!membership) return res.status(403).json({ error: '你不是该班级成员' });
+    cls = get('SELECT * FROM classes WHERE id = ?', [req.params.id]);
+  }
   if (!cls) return res.status(403).json({ error: '无权访问此班级' });
 
   const members = all(`

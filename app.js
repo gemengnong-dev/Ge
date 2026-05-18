@@ -28,11 +28,24 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// 防止未捕获异常导致进程崩溃
+process.on('uncaughtException', (err) => {
+  console.error('未捕获异常:', err.message || err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('未处理的Promise拒绝:', reason);
+});
+
 async function start() {
-  await initDB();
-  app.listen(PORT, () => {
-    console.log(`班级管理系统运行在 http://localhost:${PORT}`);
-  });
+  try {
+    await initDB();
+    app.listen(PORT, () => {
+      console.log(`班级管理系统运行在 http://localhost:${PORT}`);
+    });
+  } catch (e) {
+    console.error('启动失败:', e.message || e);
+    process.exit(1);
+  }
 }
 
 start();

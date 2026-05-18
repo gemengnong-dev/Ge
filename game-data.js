@@ -76,18 +76,59 @@ function beats(attackerElement, defenderElement) {
 }
 
 // 抽卡
-function gacha() {
-  const roll = Math.random();
-  let cumulative = 0;
-  const pool = [];
-  for (const [code, skill] of Object.entries(SKILLS)) {
-    cumulative += skill.rate;
-    pool.push({ code, cumulative });
+// 抽卡概率（按稀有度）
+const RARITY_PROB = { N: 0.5, R: 0.3, SR: 0.15, SSR: 0.035, UR: 0.015 };
+
+// 保底计数（存在内存中，生产环境应存数据库）
+const pityCounters = {};
+
+function gacha(studentId, inventory = []) {
+  // 初始化保底计数
+  if (!pityCounters[studentId]) {
+    pityCounters[studentId] = { sinceSR: 0, sinceSSR: 0, sinceUR: 0 };
   }
-  for (const item of pool) {
-    if (roll <= item.cumulative) return item.code;
+  const pity = pityCounters[studentId];
+  
+  // 检查保底
+  let forcedRarity = null;
+  if (pity.sinceUR >= 80) forcedRarity = 'UR';
+  else if (pity.sinceSSR >= 30) forcedRarity = 'SSR';
+  else if (pity.sinceSR >= 10) forcedRarity = 'SR';
+  
+  let rarity;
+  if (forcedRarity) {
+    rarity = forcedRarity;
+  } else {
+    // 按概率抽取稀有度
+    const roll = Math.random();
+    let cum = 0;
+    for (const [r, prob] of Object.entries(RARITY_PROB)) {
+      cum += prob;
+      if (roll <= cum) { rarity = r; break; }
+    }
+    if (!rarity) rarity = 'N'; // fallback
   }
-  return 'CHINGLISH'; // fallback
+  
+  // 从指定稀有度中随机选一个技能（保底时不重复）
+  const candidates = Object.entries(SKILLS).filter(([code, s]) => s.rarity === rarity);
+  let selected;
+  if (forcedRarity) {
+    // 保底：过滤掉已拥有的技能
+    const unowned = candidates.filter(([code]) => !inventory.includes(code));
+    selected = unowned.length > 0 ? unowned[Math.floor(Math.random() * unowned.length)] : candidates[Math.floor(Math.random() * candidates.length)];
+  } else {
+    selected = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  
+  // 更新保底计数
+  pity.sinceSR++;
+  pity.sinceSSR++;
+  pity.sinceUR++;
+  if (rarity === 'SR' || rarity === 'SSR' || rarity === 'UR') pity.sinceSR = 0;
+  if (rarity === 'SSR' || rarity === 'UR') pity.sinceSSR = 0;
+  if (rarity === 'UR') pity.sinceUR = 0;
+  
+  return selected[0]; // return skill code
 }
 
 // 随机属性

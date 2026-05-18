@@ -21,11 +21,54 @@ router.get('/class-stats/:classId', (req, res) => {
   res.json(students);
 });
 
+// 获取班级学生详细列表（含实名、宠物信息）
+router.get('/students/:classId', (req, res) => {
+  if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
+  const cls = get('SELECT * FROM classes WHERE id=? AND teacher_id=?', [req.params.classId, req.user.id]);
+  if (!cls) return res.status(403).json({ error: '无权访问此班级' });
+
+  const students = all(`
+    SELECT u.id, u.username, u.real_name, 
+           p.diligence_points, p.level, p.exp, p.is_hatched, p.species, p.element, p.rarity,
+           (SELECT COUNT(*) FROM skill_inventory WHERE student_id = u.id) as skill_count
+    FROM users u
+    JOIN class_members cm ON cm.student_id = u.id
+    LEFT JOIN pets p ON p.student_id = u.id
+    WHERE cm.class_id = ? AND u.role = 'student'
+    ORDER BY u.username
+  `, [req.params.classId]);
+  
+  res.json(students);
+});
+
+// 删除学生账号（含宠物、技能等所有数据）
+router.delete('/student-pet/:studentId', (req, res) => {
+  if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可操作' });
+  
+  // 验证该学生是否在教师的班级中
+  const student = get(`
+    SELECT u.* FROM users u 
+    JOIN class_members cm ON cm.student_id = u.id
+    JOIN classes c ON c.id = cm.class_id
+    WHERE u.id = ? AND c.teacher_id = ? AND u.role = 'student'
+  `, [req.params.studentId, req.user.id]);
+  if (!student) return res.status(403).json({ error: '无权操作此学生' });
+  
+  // 删除所有关联数据
+  run('DELETE FROM skill_inventory WHERE student_id = ?', [req.params.studentId]);
+  run('DELETE FROM pets WHERE student_id = ?', [req.params.studentId]);
+  run('DELETE FROM diligence_log WHERE student_id = ?', [req.params.studentId]);
+  run('DELETE FROM class_members WHERE student_id = ?', [req.params.studentId]);
+  run('DELETE FROM users WHERE id = ?', [req.params.studentId]);
+  
+  res.json({ message: '已删除该学生的所有数据（含账号）' });
+});
+
 // 发放资源（勤学点、经验值）
 router.post('/grant', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可操作' });
 
-  const { studentIds, diligencePoints, exp } = req.body;
+  const { studentIds, diligencePoints, exp, reason } = req.body;
   if (!studentIds || !Array.isArray(studentIds) || studentIds.length === 0) {
     return res.status(400).json({ error: '请选择至少一个学生' });
   }
@@ -45,6 +88,9 @@ router.post('/grant', (req, res) => {
 
     if (dp > 0) {
       run('UPDATE pets SET diligence_points=diligence_points+? WHERE student_id=?', [dp, sid]);
+      // 记录勤学点发放日志
+      run('INSERT INTO diligence_log (student_id, teacher_id, points, reason) VALUES (?, ?, ?, ?)', 
+        [sid, req.user.id, dp, reason || '班级奖励']);
     }
     if (xp > 0) {
       // 经验值增加可能导致升级（每100exp升1级）

@@ -239,7 +239,7 @@ async function loadPet() {
     document.getElementById('loading').innerHTML =
       '<div style="text-align:center;padding:40px;color:#888;">' +
       '<div style="font-size:2rem;margin-bottom:10px;">😵</div>' +
-      '<div>加载失败，请检查网络或 <a href="/login.html" style="color:#a78bfa;">重新登录</a></div>' +
+      '<div>加载失败,请检查网络或 <a href="/login.html" style="color:#a78bfa;">重新登录</a></div>' +
       '<button onclick="loadPet()" style="margin-top:12px;padding:8px 24px;background:#6c5ce7;color:#fff;border:none;border-radius:8px;cursor:pointer;">重试</button></div>';
     return;
   }
@@ -253,17 +253,26 @@ async function loadPet() {
 
 // ===== 宠物蛋视图 =====
 function renderEgg(pet) {
+  const canHatch = pet.real_name && pet.real_name.trim();
   document.getElementById('petContent').innerHTML = `
     <div class="row justify-content-center">
       <div class="col-md-6 col-lg-5">
         <div class="egg-card card-glass">
           <div class="egg-icon">🥚</div>
           <h3 style="margin-top:16px;color:#f39c12;font-weight:700;">你的宠物蛋</h3>
-          <p style="color:#888;margin-top:8px;">消耗 <strong style="color:#f39c12;font-size:1.1em;">10 勤学点</strong> 孵化神兽</p>
-          <p style="color:#666;font-size:0.9rem;">当前拥有：<strong style="color:#fbbf24;">${pet.diligence_points}</strong> 勤学点</p>
-          <button class="btn-hatch mt-3" onclick="hatchEgg()" ${pet.diligence_points < 10 ? 'disabled' : ''}>
-            🔥 孵化宠物
-          </button>
+          ${canHatch ? `
+            <p style="color:#888;margin-top:8px;">消耗 <strong style="color:#f39c12;font-size:1.1em;">10 勤学点</strong> 孵化神兽</p>
+            <p style="color:#666;font-size:0.9rem;">当前拥有:<strong style="color:#fbbf24;">${pet.diligence_points}</strong> 勤学点</p>
+            <button class="btn-hatch mt-3" onclick="hatchEgg()" ${pet.diligence_points < 10 ? 'disabled' : ''}>
+              🔥 孵化宠物
+            </button>
+          ` : `
+            <p style="color:#ef4444;margin-top:8px;font-weight:600;">⚠️ 请先完成实名认证</p>
+            <p style="color:#888;font-size:0.85rem;">注册时填写真实姓名后<br>才能领养宠物</p>
+            <button class="btn-hatch mt-3" disabled style="opacity:0.4;cursor:not-allowed;">
+              🔥 孵化宠物(需要实名)
+            </button>
+          `}
         </div>
       </div>
     </div>`;
@@ -296,6 +305,7 @@ function renderPetPanel(pet) {
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-gacha"><i class="bi bi-magic"></i> 抽卡</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-battle"><i class="bi bi-sword"></i> 战斗</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-wiki"><i class="bi bi-book"></i> 百科</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-diligence-log"><i class="bi bi-gift"></i> 勤学点记录</a></li>
   </ul>
 
   <div class="tab-content">
@@ -303,11 +313,12 @@ function renderPetPanel(pet) {
   <!-- TAB 1: 我的神兽 -->
   <div class="tab-pane fade show active" id="tab-pet">
     <div class="row g-3">
-      <!-- 左：卡片 -->
+      <!-- 左:卡片 -->
       <div class="col-md-5 col-lg-4">
         <div class="card-glass text-center" style="border-color:${ei.color}33;border-width:2px;">
           <div style="font-size:4rem;margin:8px 0;" class="${rc}">${imgSrc ? '<img src="'+imgSrc+'" style="width:120px;height:120px;border-radius:16px;object-fit:cover;border:2px solid '+ei.color+';" onerror="this.style.display=\'none\'">' : ei.emoji}</div>
           <h4 class="${rc}" style="font-weight:800;">${si.cn}</h4>
+          <div style="color:#a78bfa;font-size:0.85rem;margin-bottom:6px;">${pet.real_name ? '驯兽师:' + pet.real_name : ''}</div>
           <div style="color:#777;font-size:0.88rem;margin-bottom:8px;">${si.name}</div>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
             <span class="badge" style="background:${ei.color};color:#fff;padding:6px 16px;font-size:0.9rem;font-weight:600;">${ei.label}</span>
@@ -317,7 +328,7 @@ function renderPetPanel(pet) {
           <p style="color:#999;font-size:0.85rem;line-height:1.6;text-align:left;padding:0 8px;">${si.desc}</p>
         </div>
       </div>
-      <!-- 右：属性 -->
+      <!-- 右:属性 -->
       <div class="col-md-7 col-lg-8">
         <!-- 头部信息 -->
         <div class="card-glass" style="margin-bottom:14px;">
@@ -337,10 +348,10 @@ function renderPetPanel(pet) {
         <!-- 装配技能 -->
         <div class="card-glass" style="margin-bottom:14px;">
           <div class="card-header-modern"><i class="bi bi-lightning"></i> 装配技能 (${pet.skills.filter(Boolean).length}/4)</div>
-          <div>${skillsHtml || '<span style="color:#666;font-size:0.9rem;">暂无技能，去抽卡吧！</span>'}</div>
+          <div>${skillsHtml || '<span style="color:#666;font-size:0.9rem;">暂无技能,去抽卡吧!</span>'}</div>
         </div>
         <!-- 进化按钮 -->
-        <div>${evoInfo ? '<button class="btn-evo" onclick="evolve()">' + evoInfo + '</button>' : '<div class="card-glass" style="text-align:center;color:#4ade80;font-weight:600;"><i class="bi bi-trophy"></i> 已达最高进化形态！</div>'}</div>
+        <div>${evoInfo ? '<button class="btn-evo" onclick="evolve()">' + evoInfo + '</button>' : '<div class="card-glass" style="text-align:center;color:#4ade80;font-weight:600;"><i class="bi bi-trophy"></i> 已达最高进化形态!</div>'}</div>
       </div>
     </div>
   </div>
@@ -411,6 +422,14 @@ function renderPetPanel(pet) {
     </div>
   </div>
 
+  <!-- TAB 6: 勤学点记录 -->
+  <div class="tab-pane fade" id="tab-diligence-log">
+    <div class="card-glass">
+      <div class="card-header-modern"><i class="bi bi-gift"></i> 勤学点获得记录</div>
+      <div id="diligenceLog" style="font-size:0.9rem;">加载中...</div>
+    </div>
+  </div>
+
   </div>`; // end tab-content
 
   document.getElementById('petContent').style.display = 'block';
@@ -437,32 +456,76 @@ async function evolve() {
 }
 
 async function doGacha(count) {
+  const btns = document.querySelectorAll('.btn-gacha');
+  btns.forEach(b => { b.disabled = true; b.style.opacity = '0.5'; });
+
   const results = [];
   for (let i = 0; i < count; i++) {
     const r = await api('/api/pet/gacha', { method:'POST' });
-    if (r) results.push(r);
-    else { toast('勤学点不足！'); break; }
+    if (!r) { toast('请求失败,请重试'); break; }
+    if (r.error) { toast(r.error); break; }
+    results.push(r);
   }
-  const el = document.getElementById('gachaResult');
-  el.innerHTML = results.map(r => {
-    const c = rarityColor(r.skill.rarity);
-    return `<div class="gacha-item" style="border:2px solid ${c};background:rgba(0,0,0,0.25);">
-      <img src="/images/skills/${r.skill.code||r.skill.name||r.skillCode}.png" style="width:48px;height:48px;border-radius:10px;margin-bottom:4px;" onerror="this.style.display='none'">
-      <div style="font-size:1.1rem;margin-bottom:4px;">${rarityEmoji(r.skill.rarity)}</div>
-      <div style="font-weight:700;font-size:1.1rem;color:${c};">${r.skill.name}</div>
-      <div style="color:${c};font-size:0.85rem;margin:2px 0;">[${r.skill.rarity}]</div>
-      <div style="color:#888;font-size:0.82rem;">${r.skill.desc}</div>
-    </div>`;
-  }).join('');
-  document.getElementById('dpDisplay').textContent = '勤学点: ' + ((currentPet.diligence_points||0) - results.length*20);
+
+  btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+
+  if (results.length > 0) showGachaModal(results);
+  document.getElementById('dpDisplay').textContent = '勤学点: ' + Math.max(0, (currentPet.diligence_points||0) - results.length*20);
   loadSkills(); loadPet();
 }
+
+function showGachaModal(results) {
+  if (!results || !results.length) return;
+  
+  let itemsHtml = '';
+  if (results.length === 1) {
+    const r = results[0];
+    const sk = r.skill || {};
+    const c = rarityColor(sk.rarity || 'N');
+    itemsHtml = `<div style="text-align:center;padding:24px 16px;">
+      <div style="font-size:1.4rem;font-weight:800;color:${c};margin-bottom:8px;">${sk.name || r.skillCode}</div>
+      <span style="display:inline-block;padding:3px 14px;border-radius:12px;font-size:0.85rem;font-weight:700;background:${c}22;color:${c};border:1px solid ${c}44;">${sk.rarity || 'N'}</span>
+      <div style="color:#888;font-size:0.88rem;margin-top:10px;line-height:1.5;">${sk.desc || ''}</div>
+    </div>`;
+  } else {
+    itemsHtml = '<div style="padding:10px 8px;">';
+    results.forEach((r, idx) => {
+      const sk = r.skill || {};
+      const c = rarityColor(sk.rarity || 'N');
+      itemsHtml += `<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;margin:4px 0;border-radius:8px;background:rgba(255,255,255,0.02);">
+        <span style="min-width:22px;color:#555;font-size:0.82rem;">${idx+1}</span>
+        <span style="flex:1;font-weight:600;font-size:0.95rem;color:${c};">${sk.name || r.skillCode}</span>
+        <span style="padding:2px 10px;border-radius:10px;font-size:0.75rem;font-weight:700;background:${c}22;color:${c};">${sk.rarity || 'N'}</span>
+      </div>`;
+    });
+    itemsHtml += '</div>';
+  }
+
+  const m = document.createElement('div');
+  m.className = 'modal fade'; m.id = 'gachaModal';
+  m.innerHTML = `<div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content-dark" style="border-color:rgba(168,85,247,0.25);">
+      <div class="modal-header" style="border:none;padding:16px 20px 10px;">
+        <h5 style="margin:0;color:#fff;font-weight:700;"><i class="bi bi-magic"></i> 技能召唤结果</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:10px 20px 20px;">${itemsHtml}</div>
+      <div class="modal-footer" style="border:none;padding:10px 20px 14px;">
+        <button class="btn-gacha" data-bs-dismiss="modal" style="width:100%;padding:10px;">确定</button>
+      </div>
+    </div></div>`;
+  document.body.appendChild(m);
+  new bootstrap.Modal(m).show();
+  m.addEventListener('hidden.bs.modal', () => m.remove());
+}
+
+
 
 async function loadSkills() {
   const skills = await api('/api/pet/my-skills');
   const el = document.getElementById('skillBag');
   if (!el) return;
-  if (!skills || !skills.length) { el.innerHTML = '<p style="color:#666;">背包空空如也 🎴 去抽卡试试运气！</p>'; return; }
+  if (!skills || !skills.length) { el.innerHTML = '<p style="color:#666;">背包空空如也 🎴 去抽卡试试运气!</p>'; return; }
   el.innerHTML = skills.map(item => {
     const s = item.skill;
     if (!s) return '';
@@ -480,7 +543,7 @@ async function loadSkills() {
         </div>
       </div>
       <div style="display:flex;gap:4px;flex-shrink:0;">
-        ${equipped ? '<span style=\"color:#4ade80;font-size:0.82rem;padding:6px 10px;\">✓ 已装备</span>' : [1,2,3,4].map(n => '<button onclick=\"equipSkill(\''+item.skill_code+'\','+n+')\" style=\"padding:4px 10px;border:1px solid rgba(108,92,231,0.3);background:rgba(108,92,231,0.1);color:#a78bfa;border-radius:6px;font-size:0.78rem;cursor:pointer;\">槽'+n+'</button>').join('')}}
+        ${equipped ? '<span style=\"color:#4ade80;font-size:0.82rem;padding:6px 10px;\">✓ 已装备</span>' : [1,2,3,4].map(n => '<button onclick=\"equipSkill(\''+item.skill_code+'\','+n+')\" style=\"padding:4px 10px;border:1px solid rgba(108,92,231,0.3);background:rgba(108,92,231,0.1);color:#a78bfa;border-radius:6px;font-size:0.78rem;cursor:pointer;\">槽'+n+'</button>').join('')}
       </div>
     </div>`;
   }).join('');
@@ -530,13 +593,17 @@ async function fight(defenderId) {
     </div>
     <div class="modal-body" style="padding:20px;">
       <div style="text-align:center;margin-bottom:16px;">
-        <h4 style="${res.winner==='attacker'?'color:#4ade80':res.winner==='defender'?'color:#f87171':'color:#fbbf24';}">
-          ${res.winner==='attacker'?'🏆 胜利！':res.winner==='defender'?'😢 失败...':'🤝 平局'}
+        <h4 id="battle-result-title">
+          ${res.winner==='attacker'?'🏆 胜利!':res.winner==='defender'?'😢 失败...':'🤝 平局'}
         </h4>
       </div>
       <pre class="battle-log-pre">${res.log}</pre>
     </div>
   </div></div>`;
+  const titleEl = m.querySelector('#battle-result-title');
+  if(titleEl && res.winner){
+    titleEl.style.color = res.winner==='attacker' ? '#4ade80' : res.winner==='defender' ? '#f87171' : '#fbbf24';
+  }
   document.body.appendChild(m);
   new bootstrap.Modal(m).show();
   m.addEventListener('hidden.bs.modal',()=>m.remove());
@@ -592,7 +659,7 @@ function getEvoInfo(pet) {
   const e = map[pet.rarity];
   if (!e) return null;
   const ok = pet.level >= e.lv && pet.diligence_points >= e.c;
-  return ok ? `⏫ 进化 ${pet.rarity} → ${e.n} ✅` : `⏫ 进化 ${pet.rarity} → ${e.n}（需Lv.${e.lv} + ${e.c}勤学点）`;
+  return ok ? `⏫ 进化 ${pet.rarity} → ${e.n} ✅` : `⏫ 进化 ${pet.rarity} → ${e.n}(需Lv.${e.lv} + ${e.c}勤学点)`;
 }
 
 // 客户端技能映射
@@ -612,12 +679,82 @@ function petImg(element, rarity) {
 }
 
 const SKILL_MAP = {
-  ZERO_MISTAKE:{rarity:'UR'},CONTEXT_KING:{rarity:'UR'},NATIVE_SPEAKER:{rarity:'UR'},GRAMMAR_SHIELD:{rarity:'UR'},
-  VOCAB_TORRENT:{rarity:'SSR'},SILENT_SILENCE:{rarity:'SSR'},CRITICAL_READING:{rarity:'SSR'},
-  QUICK_TAP:{rarity:'SR'},LOGIC_PIERCE:{rarity:'SR'},LITTLE_NOTE:{rarity:'SR'},
-  R_PREFIX:{rarity:'R'},R_SUFFIX:{rarity:'R'},R_REVIEW:{rarity:'R'},R_DICT:{rarity:'R'},
-  CHINGLISH:{rarity:'N'},SLEEPY:{rarity:'N'}
+  ZERO_MISTAKE:{rarity:'UR',name:'零失误'},
+  CONTEXT_KING:{rarity:'UR',name:'语境之王'},
+  NATIVE_SPEAKER:{rarity:'UR',name:'母语者'},
+  GRAMMAR_SHIELD:{rarity:'UR',name:'语法护盾'},
+  VOCAB_TORRENT:{rarity:'SSR',name:'词汇洪流'},
+  SILENT_SILENCE:{rarity:'SSR',name:'寂静无声'},
+  CRITICAL_READING:{rarity:'SSR',name:'精读'},
+  QUICK_TAP:{rarity:'SR',name:'速敲'},
+  LOGIC_PIERCE:{rarity:'SR',name:'逻辑穿刺'},
+  LITTLE_NOTE:{rarity:'SR',name:'小抄'},
+  R_PREFIX:{rarity:'R',name:'前缀'},
+  R_SUFFIX:{rarity:'R',name:'后缀'},
+  R_REVIEW:{rarity:'R',name:'复习'},
+  R_DICT:{rarity:'R',name:'查词'},
+  CHINGLISH:{rarity:'N',name:'中式英语'},
+  SLEEPY:{rarity:'N',name:'犯困'}
 };
+
+async function loadDiligenceLog() {
+  const log = await api('/api/pet/my-diligence-log');
+  const el = document.getElementById('diligenceLog');
+  if (!log || !log.length) {
+    el.innerHTML = '<p style="color:#666;">暂无勤学点获得记录</p>';
+    return;
+  }
+  el.innerHTML = log.map(l => `
+    <div style="padding:8px 0;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span style="color:#a78bfa;">+${l.points}</span> 勤学点
+        <span style="color:#666;font-size:0.82rem;margin-left:8px;">${l.reason||'班级奖励'}</span>
+      </div>
+      <div style="color:#555;font-size:0.78rem;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
+    </div>
+  `).join('');
+}
+
+// 勤学点记录标签页加载
+function setupDiligenceTab() {
+  const diligenceTab = document.querySelector('a[href="#tab-diligence-log"]');
+  if (diligenceTab) {
+    diligenceTab.addEventListener('shown.bs.tab', function() { loadDiligenceLog(); });
+    // 如果当前就在这个tab，立即加载
+    if (diligenceTab.classList.contains('active')) loadDiligenceLog();
+  }
+}
+
+async function loadDiligenceLog() {
+  const el = document.getElementById('diligenceLog');
+  if (!el) return;
+  el.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">加载中...</div>';
+  const log = await api('/api/pet/my-diligence-log');
+  if (!log) { el.innerHTML = '<p style="color:#666;">加载失败</p>'; return; }
+  if (!log.length) {
+    el.innerHTML = `<div style="text-align:center;padding:30px;color:#666;">
+      <div style="font-size:2.5rem;margin-bottom:10px;">📋</div>
+      <div>暂无勤学点获得记录</div>
+      <div style="font-size:0.82rem;margin-top:6px;">老师发放勤学点后会在这里显示</div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = log.map(l => `
+    <div style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center;border-radius:8px;">
+      <div>
+        <span style="color:#f39c12;font-weight:700;font-size:1.05rem;">+${l.points}</span>
+        <span style="color:#aaa;font-size:0.85rem;"> 勤学点</span>
+        <span style="color:#888;font-size:0.82rem;display:block;margin-top:2px;">📝 ${l.reason || '班级奖励'}</span>
+        <span style="color:#555;font-size:0.76rem;">来自: ${l.teacher_name || '教师'}</span>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="color:#555;font-size:0.78rem;white-space:nowrap;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
+      </div>
+    </div>`).join('');
+}
+
+// 在 renderPetPanel 最后调用
+if (typeof setupDiligenceTab === 'function') setupDiligenceTab();
 
 loadPet();
 </script>

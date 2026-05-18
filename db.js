@@ -24,8 +24,14 @@ async function initDB() {
     username TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
     role TEXT CHECK(role IN ('teacher','student')) NOT NULL,
+    real_name TEXT DEFAULT NULL,
+    student_id TEXT UNIQUE DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
+  
+  // 兼容旧数据库：尝试添加缺失字段
+  try { db.run(`ALTER TABLE users ADD COLUMN real_name TEXT DEFAULT NULL`); } catch(e) {}
+  try { db.run(`ALTER TABLE users ADD COLUMN student_id TEXT UNIQUE DEFAULT NULL`); } catch(e) {}
 
   db.run(`CREATE TABLE IF NOT EXISTS classes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -66,6 +72,16 @@ async function initDB() {
     submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS submission_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    submission_id INTEGER NOT NULL,
+    file_path TEXT NOT NULL,
+    file_name TEXT,
+    file_type TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (submission_id) REFERENCES submissions(id) ON DELETE CASCADE
   )`);
 
   // ========== 宠物系统表 ==========
@@ -111,6 +127,18 @@ async function initDB() {
     FOREIGN KEY (defender_student_id) REFERENCES users(id)
   )`);
 
+  // ========== 勤学点发放记录表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS diligence_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    teacher_id INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    reason TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id),
+    FOREIGN KEY (teacher_id) REFERENCES users(id)
+  )`);
+
   saveDB();
   return db;
 }
@@ -124,12 +152,9 @@ function saveDB() {
 }
 
 function run(sql, params = []) {
-  db.run(sql, params);
+  const info = db.run(sql, params);
   saveDB();
-  try {
-    const r = db.exec("SELECT last_insert_rowid()");
-    return { lastInsertRowid: r[0]?.values[0]?.[0] || 0 };
-  } catch(e) { return { lastInsertRowid: 0 }; }
+  return { lastInsertRowid: info?.lastInsertRowid || 0 };
 }
 
 function get(sql, params = []) {

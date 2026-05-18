@@ -12,6 +12,10 @@ router.get('/my-pet', (req, res) => {
     run('INSERT INTO pets (student_id, is_hatched, diligence_points) VALUES (?, 0, 0)', [req.user.id]);
     pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
   }
+  // 获取用户真实姓名
+  const user = get('SELECT real_name FROM users WHERE id = ?', [req.user.id]);
+  pet.real_name = user ? user.real_name : null;
+  
   // 计算属性
   if (pet.is_hatched && pet.species) {
     const stats = calcStats(pet.hp_base, pet.atk_base, pet.def_base, pet.spd_base, pet.level);
@@ -32,15 +36,9 @@ router.post('/hatch', (req, res) => {
   if (pet.is_hatched) return res.status(400).json({ error: '宠物已经孵化了' });
   if (pet.diligence_points < 10) return res.status(400).json({ error: '需要至少10勤学点孵化' });
 
-  // 随机属性和稀有度
+  // 随机属性和稀有度（95% N，5% R）
   const element = randomElement();
-  const roll = Math.random();
-  let rarity;
-  if (roll < 0.02) rarity = 'UR';
-  else if (roll < 0.08) rarity = 'SSR';
-  else if (roll < 0.23) rarity = 'SR';
-  else if (roll < 0.53) rarity = 'R';
-  else rarity = 'N';
+  const rarity = Math.random() < 0.95 ? 'N' : 'R';
 
   const species = SPECIES[element][rarity];
 
@@ -81,7 +79,10 @@ router.post('/gacha', (req, res) => {
   if (!pet) return res.status(404).json({ error: '宠物不存在' });
   if (pet.diligence_points < 20) return res.status(400).json({ error: '需要至少20勤学点抽卡' });
 
-  const skillCode = gacha();
+  // 获取背包技能列表（用于保底不重复）
+  const inventory = all('SELECT skill_code FROM skill_inventory WHERE student_id=?', [req.user.id]).map(r => r.skill_code);
+
+  const skillCode = gacha(req.user.id, inventory);
   const skill = SKILLS[skillCode];
 
   // 检查背包是否已有
@@ -207,6 +208,33 @@ router.get('/wiki/species', (req, res) => {
     }
   }
   res.json(data);
+});
+
+// 教师查看自己的资源发放记录
+router.get('/teacher/distribution-log', (req, res) => {
+  const log = all(`
+    SELECT dl.*, u.username as student_name
+    FROM diligence_log dl
+    JOIN users u ON u.id = dl.student_id
+    WHERE dl.teacher_id = ?
+    ORDER BY dl.created_at DESC
+  `, [req.user.id]);
+  res.json(log);
+});
+
+// 获取我的勤学点获得记录
+router.get('/my-diligence-log', (req, res) => {
+  if (req.user.role !== 'student') return res.status(403).json({ error: '仅学生可查看' });
+  
+  const log = all(`
+    SELECT dl.*, u.username as teacher_name
+    FROM diligence_log dl
+    JOIN users u ON u.id = dl.teacher_id
+    WHERE dl.student_id = ?
+    ORDER BY dl.created_at DESC
+  `, [req.user.id]);
+  
+  res.json(log);
 });
 
 // 百科全书 - 获取所有技能
