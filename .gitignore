@@ -5,7 +5,7 @@ npm-debug.log*
 .env
 
 # Database (sql.js will recreate on startup)
-# classroom.db  # 取消注释如果你想忽略数据库文件
+classroom.db
 
 # IDE
 .vscode/
