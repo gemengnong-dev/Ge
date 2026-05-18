@@ -39,13 +39,15 @@ router.post('/register', async (req, res) => {
     if (role === 'teacher') {
       let classObj = get('SELECT * FROM classes WHERE name = ?', [className]);
       if (!classObj) {
+        // 班级不存在 → 创建新班级，teacher_id 设为当前教师
         const inviteCode = 'AUTO_' + gradeLevel + '_' + classNumber;
-        const cr = run('INSERT INTO classes (name, teacher_id, invite_code) VALUES (?, ?, ?)',
-          [className, userId, inviteCode]);
-        const newClass = get('SELECT id FROM classes WHERE name = ?', [className]);
-        classObj = newClass ? { id: newClass.id } : { id: cr.lastInsertRowid };
-      } else {
-        run('UPDATE classes SET teacher_id = ? WHERE id = ? AND teacher_id = 1', [userId, classObj.id]);
+        run('INSERT INTO classes (name, teacher_id, invite_code) VALUES (?, ?, ?)', [className, userId, inviteCode]);
+        classObj = get('SELECT id FROM classes WHERE name = ?', [className]);
+      }
+      // 教师绑定班级：更新 teacher_id（无论是新建还是已有班级）
+      // 注意：同班多教师场景，最后一个注册的教师会成为班主任
+      if (classObj) {
+        run('UPDATE classes SET teacher_id = ? WHERE id = ?', [userId, classObj.id]);
       }
     }
 
