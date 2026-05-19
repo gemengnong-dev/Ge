@@ -105,6 +105,198 @@
     @media (max-width: 768px) { .rules-grid { grid-template-columns: 1fr; } }
     .stat-number { font-size: 1.6rem; font-weight: 800; color: #a78bfa; }
     .stat-label { font-size: 0.78rem; color: #888; }
+
+    /* ===== 动态角色样式 ===== */
+    .char-widget {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      cursor: pointer;
+      user-select: none;
+    }
+    .char-body {
+      position: relative;
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: charBounce 3s ease-in-out infinite;
+    }
+    @keyframes charBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .char-face {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f5d0fe, #ddd6fe);
+      border: 3px solid #a78bfa;
+      box-shadow: 0 4px 20px rgba(168,85,247,0.4);
+      overflow: hidden;
+      position: relative;
+    }
+    .char-canvas {
+      width: 80px;
+      height: 80px;
+      display: block;
+    }
+    .char-body-main {
+      width: 56px;
+      height: 50px;
+      background: linear-gradient(145deg, #6c5ce7, #a855f7);
+      border-radius: 16px 16px 20px 20px;
+      margin-top: -4px;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(108,92,231,0.5);
+    }
+    .char-arm {
+      position: absolute;
+      width: 20px;
+      height: 28px;
+      background: linear-gradient(145deg, #6c5ce7, #a855f7);
+      border-radius: 10px;
+      top: 8px;
+    }
+    .char-arm.left { left: -14px; transform-origin: top center; animation: armWaveL 3s ease-in-out infinite; }
+    .char-arm.right { right: -14px; transform-origin: top center; animation: armWaveR 3s ease-in-out infinite; }
+    @keyframes armWaveL {
+      0%, 100% { transform: rotate(20deg); }
+      50% { transform: rotate(-10deg); }
+    }
+    @keyframes armWaveR {
+      0%, 100% { transform: rotate(-20deg); }
+      50% { transform: rotate(10deg); }
+    }
+    .char-name-tag {
+      margin-top: 4px;
+      background: rgba(108,92,231,0.8);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      white-space: nowrap;
+      text-align: center;
+    }
+    /* 气泡 */
+    .char-bubble {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-bottom: 10px;
+      background: #fff;
+      color: #333;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      max-width: 220px;
+      min-width: 120px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      display: none;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+    .char-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8px solid #fff;
+    }
+    .char-bubble.show { display: block; animation: bubblePop 0.25s ease-out; }
+    @keyframes bubblePop {
+      from { opacity: 0; transform: translateX(-50%) scale(0.8); }
+      to { opacity: 1; transform: translateX(-50%) scale(1); }
+    }
+    /* 聊天气泡（聊天面板内） */
+    .chat-bubble-ai {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff;
+      border-radius: 14px 14px 14px 2px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+      max-width: 85%;
+      line-height: 1.4;
+    }
+    .chat-bubble-user {
+      background: rgba(255,255,255,0.12);
+      color: #e8e8e8;
+      border-radius: 14px 14px 2px 14px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+      margin-left: auto;
+      max-width: 85%;
+      line-height: 1.4;
+      text-align: right;
+    }
+    /* 聊天面板 */
+    .char-chat-panel {
+      position: absolute;
+      bottom: 130px;
+      right: 0;
+      width: 280px;
+      background: rgba(15,15,40,0.97);
+      border: 1px solid rgba(108,92,231,0.4);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none;
+    }
+    .char-chat-panel.open { display: block; animation: bubblePop 0.2s ease-out; }
+    .char-chat-header {
+      background: linear-gradient(90deg, #6c5ce7, #a855f7);
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .char-chat-close {
+      background: none; border: none; color: #fff; cursor: pointer; font-size: 1.1rem; line-height: 1;
+      padding: 0 4px;
+    }
+    .char-chat-msgs {
+      height: 220px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .char-chat-msgs::-webkit-scrollbar { width: 4px; }
+    .char-chat-msgs::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.4); border-radius: 2px; }
+    .char-chat-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .char-chat-input {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      color: #e8e8e8;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .char-chat-input:focus { border-color: rgba(108,92,231,0.6); }
+    .char-chat-send {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      border: none; color: #fff; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.84rem; cursor: pointer; font-weight: 600;
+    }
+    .char-chat-send:hover { opacity: 0.85; }
   </style>
 </head>
 <body>
@@ -112,7 +304,9 @@
 <div class="topbar">
   <div class="container d-flex justify-content-between align-items-center">
     <span class="brand"><i class="bi bi-book"></i> 学生控制台</span>
-    <button class="btn-logout" onclick="logout()">退出登录</button>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
   </div>
 </div>
 
@@ -127,20 +321,27 @@
     </div>
   </div>
 
-  <!-- Row 2: 使者空间 + 消消乐 横排 -->
+  <!-- Row 2: 使者空间 + 消消乐 + AI导师 -->
   <div class="row g-3 mb-3">
-    <div class="col-md-6">
-      <a href="/student-pet.html" class="btn-pet-card">
+    <div class="col-md-4">
+      <a href="/student-pet.html" class="btn-pet-card" onclick="gameSound.btnClick()">
         <div class="pet-icon">🦖</div>
         <div class="pet-title">使者空间</div>
         <div class="pet-desc">宠物养成 · 技能抽卡 · 异步战斗</div>
       </a>
     </div>
-    <div class="col-md-6">
-      <a href="/student-match3-books.html" class="btn-pet-card">
+    <div class="col-md-4">
+      <a href="/student-match3-books.html" class="btn-pet-card" onclick="gameSound.btnClick()">
         <div class="pet-icon">📚</div>
         <div class="pet-title">单词消消乐</div>
         <div class="pet-desc">选择书本 · 选择单元 · 单词匹配</div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a href="/student-ai-tutor.html" class="btn-pet-card" onclick="gameSound.btnClick()">
+        <div class="pet-icon">🧠</div>
+        <div class="pet-title">AI 学魂导师</div>
+        <div class="pet-desc">智能答疑 · 单词讲解 · 学习陪伴</div>
       </a>
     </div>
   </div>
@@ -168,10 +369,212 @@
   </div>
 </div>
 
+<!-- ===== 动态数字角色 ===== -->
+<div class="char-widget" id="charWidget">
+  <div class="char-body" id="charBody">
+    <div class="char-bubble" id="charBubble"></div>
+    <div class="char-face">
+      <canvas class="char-canvas" id="charCanvas" width="80" height="80"></canvas>
+    </div>
+    <div class="char-body-main">
+      <div class="char-arm left"></div>
+      <div class="char-arm right"></div>
+    </div>
+    <div class="char-name-tag">学魂小精灵</div>
+  </div>
+  <!-- 聊天面板 -->
+  <div class="char-chat-panel" id="charChatPanel">
+    <div class="char-chat-header">
+      <span>🧠 学魂小精灵</span>
+      <button class="char-chat-close" onclick="toggleCharChat()">&times;</button>
+    </div>
+    <div class="char-chat-msgs" id="charMsgs"></div>
+    <div class="char-chat-input-row">
+      <input class="char-chat-input" id="charInput" placeholder="问问我任何问题..." onkeydown="if(event.key==='Enter')sendCharMsg()">
+      <button class="char-chat-send" onclick="sendCharMsg()">发送</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/sound-engine.js"></script>
 <script>
+// 音效初始化
+document.addEventListener('click', () => gameSound.init(), { once: true });
+gameSound.createVolumeButton(document.body);
+
+// ========== 角色 Canvas 动画 ==========
+const canvas = document.getElementById('charCanvas');
+const ctx = canvas.getContext('2d');
+const W = 80, H = 80;
+let blinkTimer = 0, isBlinking = false, blinkPhase = 0;
+let mouthPhase = 0, mouthTalking = false;
+let mouthQueue = [];
+let eyeH = 7; // eye height for blink
+
+function drawChar() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = 'transparent';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2 + 2;
+
+  // Eyes
+  const eyeY = cy - 6;
+  const eyeSpacing = 14;
+  const eyeW = 7;
+  const eyeH_cur = isBlinking ? Math.max(1, eyeH * (1 - blinkPhase)) : eyeH;
+  if (eyeH_cur > 1) {
+    // Eye whites
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(cx - eyeSpacing, eyeY, eyeW, eyeH_cur, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + eyeSpacing, eyeY, eyeW, eyeH_cur, 0, 0, Math.PI * 2); ctx.fill();
+    // Pupils
+    if (eyeH_cur > 3) {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.beginPath(); ctx.ellipse(cx - eyeSpacing + 1, eyeY, 4, eyeH_cur * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + eyeSpacing + 1, eyeY, 4, eyeH_cur * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+      // Shine
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath(); ctx.arc(cx - eyeSpacing - 1, eyeY - 2, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + eyeSpacing - 1, eyeY - 2, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    // Closed eyes - horizontal line
+    ctx.strokeStyle = '#5b21b6';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - eyeSpacing - 5, eyeY); ctx.lineTo(cx - eyeSpacing + 5, eyeY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + eyeSpacing - 5, eyeY); ctx.lineTo(cx + eyeSpacing + 5, eyeY); ctx.stroke();
+  }
+
+  // Mouth
+  const mouthY = cy + 10;
+  const talkH = mouthTalking ? Math.abs(Math.sin(mouthPhase)) * 7 : 0;
+  ctx.fillStyle = '#7c3aed';
+  ctx.beginPath();
+  ctx.ellipse(cx, mouthY, 9, Math.max(1, talkH), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Tongue hint
+  if (talkH > 3) {
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + talkH * 0.3, 4, talkH * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  requestAnimationFrame(updateChar);
+}
+
+function updateChar() {
+  // Blink logic
+  blinkTimer++;
+  if (!isBlinking && blinkTimer > 120 + Math.random() * 80) {
+    isBlinking = true; blinkPhase = 0; blinkTimer = 0;
+  }
+  if (isBlinking) {
+    blinkPhase += 0.18;
+    if (blinkPhase >= 1) { isBlinking = false; blinkPhase = 0; }
+  }
+
+  // Mouth talking queue
+  if (mouthQueue.length > 0) {
+    mouthTalking = true;
+    mouthPhase += 0.35;
+  } else {
+    mouthPhase = 0;
+    mouthTalking = false;
+  }
+
+  drawChar();
+}
+
+function charSpeak(text, duration = 3000) {
+  const bubble = document.getElementById('charBubble');
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  mouthQueue.push(1);
+
+  // ===== 语音合成（Web Speech API） =====
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    try {
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = 'zh-CN';
+      utt.rate = 1.15;
+      utt.pitch = 1.35; // 稍高一点的音调，卡通感
+      // 优先选中文音色
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => v.lang.includes('zh'));
+      if (zhVoice) utt.voice = zhVoice;
+      utt.onend = function() { mouthQueue.pop(); };
+      utt.onerror  = function() { mouthQueue.pop(); };
+      window.speechSynthesis.speak(utt);
+    } catch(e) { mouthQueue.pop(); }
+  } else {
+    setTimeout(() => mouthQueue.pop(), duration);
+  }
+  setTimeout(() => {
+    mouthQueue.pop();
+    bubble.classList.remove('show');
+  }, duration);
+}
+
+// ========== 聊天功能 ==========
+let charChatOpen = false;
+let charUsername = '';
+
+function toggleCharChat() {
+  charChatOpen = !charChatOpen;
+  document.getElementById('charChatPanel').classList.toggle('open', charChatOpen);
+}
+
+document.getElementById('charWidget').addEventListener('click', function(e) {
+  if (e.target.closest('.char-chat-panel')) return;
+  if (!charChatOpen) {
+    charChatOpen = true;
+    document.getElementById('charChatPanel').classList.add('open');
+    if (document.getElementById('charMsgs').children.length === 0) {
+      addCharMsg('ai', '嗨！我是学魂小精灵，有任何问题尽管问我吧~ 📚✨');
+    }
+  } else {
+    toggleCharChat();
+  }
+});
+
+function addCharMsg(role, text) {
+  const ms = document.getElementById('charMsgs');
+  const div = document.createElement('div');
+  div.className = role === 'ai' ? 'chat-bubble-ai' : 'chat-bubble-user';
+  div.textContent = text;
+  ms.appendChild(div);
+  ms.scrollTop = ms.scrollHeight;
+}
+
+async function sendCharMsg() {
+  const input = document.getElementById('charInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addCharMsg('user', text);
+  input.value = '';
+
+  // 调用 AI 导师接口
+  const res = await fetch('/api/ai/tutor-chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ message: text })
+  });
+  const data = await res.json().catch(() => null);
+  const reply = (data && data.reply) ? data.reply : '抱歉，我现在有点忙，稍后再回答你~ 💭';
+  addCharMsg('ai', reply);
+}
+
+// 启动动画
+drawChar();
+
+// ========== API ==========
 console.log('=== student-dashboard loaded ===');
 console.log('=== URL:', location.href);
-// 从 URL 参数读取 token（localStorage 被阻止时的备用方案）
 const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('token')) {
   console.log('=== Found token in URL, length=', urlParams.get('token').length);
@@ -179,13 +582,13 @@ if (urlParams.get('token')) {
     localStorage.setItem('token', urlParams.get('token'));
     localStorage.setItem('username', decodeURIComponent(urlParams.get('u') || ''));
     localStorage.setItem('role', urlParams.get('r') || 'student');
-    // 清理 URL，去掉 token 参数
     history.replaceState({}, '', location.pathname);
   } catch(e) {
-    console.warn('localStorage 仍不可用:', e);
+    console.warn('localStorage still unavailable:', e);
   }
 }
 const token = localStorage.getItem('token');
+charUsername = localStorage.getItem('username') || '';
 let myClassId = null;
 
 async function api(url, opts = {}) {
@@ -214,23 +617,21 @@ function logout() { localStorage.clear(); location.href = '/login.html'; }
 
 // ========== 规则数据 ==========
 const rules = [
-  // 英语学科
-      ['作业全对 + 书写工整', '+1'],
-      ['作业进步明显', '+2'],
-      ['按时完成背书任务', '+1'],
-      ['每周整理错题本', '+2'],
-      ['英语考试班级前10名', '+10'],
-      ['英语考试进步前5名', '+7'],
-      ['担任英语小老师辅导同学', '+1'],
-      ['英语活动/竞赛参与', '+5'],
-  // 班级管理
-      ['周全勤（无迟到早退）', '+3'],
-      ['认真完成值日任务', '+1'],
-      ['主动承担额外劳动', '+2'],
-      ['班干部认真履职', '+5'],
-      ['参与班级/学校活动', '+3'],
-      ['拾金不昧/助人为乐', '+2'],
-      ['为班级争得荣誉', '+10']
+  ['作业全对 + 书写工整', '+1'],
+  ['作业进步明显', '+2'],
+  ['按时完成背书任务', '+1'],
+  ['每周整理错题本', '+2'],
+  ['英语考试班级前10名', '+10'],
+  ['英语考试进步前5名', '+7'],
+  ['担任英语小老师辅导同学', '+1'],
+  ['英语活动/竞赛参与', '+5'],
+  ['周全勤（无迟到早退）', '+3'],
+  ['认真完成值日任务', '+1'],
+  ['主动承担额外劳动', '+2'],
+  ['班干部认真履职', '+5'],
+  ['参与班级/学校活动', '+3'],
+  ['拾金不昧/助人为乐', '+2'],
+  ['为班级争得荣誉', '+10']
 ];
 
 function renderRules() {
@@ -275,11 +676,7 @@ async function loadMembers(classId) {
       return;
     }
 
-    // Separate teacher and students
     let teacherHtml = '';
-    let studentHtml = '';
-
-    // Try to get teacher info
     if (res.class) {
       teacherHtml = `
         <div class="member-card" style="border-color:rgba(243,156,18,0.2);">
@@ -292,7 +689,7 @@ async function loadMembers(classId) {
         </div>`;
     }
 
-    studentHtml = res.members.map(m => {
+    const studentHtml = res.members.map(m => {
       const colors = ['#6c5ce7','#00b894','#0984e3','#e17055','#fdcb6e','#e84393'];
       const ci = m.id % colors.length;
       return `<div class="member-card">
@@ -313,8 +710,89 @@ async function loadMembers(classId) {
   }
 }
 
+// ========== 启动 ==========
 renderRules();
 loadClasses();
+
+// ========== 角色欢迎语 ==========
+setTimeout(() => {
+  const greetings = [
+    `欢迎回来，${charUsername || '同学'}！今天也要加油哦~ ✨`,
+    '嗨！有英语问题随时问我，我随时在线！💪',
+    '学魂小精灵在此！点击我可以聊天哦~ 📚',
+    '今天的勤学点目标完成了吗？点击我来聊聊！🌟'
+  ];
+  charSpeak(greetings[Math.floor(Math.random() * greetings.length)], 4500);
+}, 1500);
+
+// ========== 背景音乐（离线版 · Wise Digital Emissary.mp3） ==========
+    var BGM = (function() {
+      var audio = document.getElementById('bgm-audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgm-audio';
+        audio.loop = true;
+        audio.preload = 'auto';
+        var s = document.createElement('source');
+        s.src = '/audio/Wise Digital Emissary.mp3';
+        s.type = 'audio/mpeg';
+        audio.appendChild(s);
+        document.body.appendChild(audio);
+      }
+      var playing = false;
+      var btn = document.getElementById('bgm-btn');
+      return {
+        toggle: function() {
+          if (playing) {
+            audio.pause();
+            playing = false;
+            btn.textContent = '🔇';
+            btn.title = '播放背景音乐';
+          } else {
+            audio.play().catch(function(){});
+            playing = true;
+            btn.textContent = '🔊';
+            btn.title = '关闭背景音乐';
+          }
+        },
+        isPlaying: function() { return playing; }
+      };
+    })();
+
+
 </script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
 </body>
 </html>

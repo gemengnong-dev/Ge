@@ -6,6 +6,7 @@
   <title>登录 - 班级管理系统</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="/js/sound-engine.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -264,9 +265,9 @@
     <div class="bottom-links">
       还没有账号？<a href="/register.html">注册</a>
       <span class="sep">|</span>
-      <a href="#" onclick="showResetModal()">忘记密码</a>
+      <a href="#" onclick="gameSound.btnClick();showResetModal()">忘记密码</a>
       <span class="sep">|</span>
-      <a href="#" onclick="showAdminModal()" class="admin-link">管理员</a>
+      <a href="#" onclick="gameSound.btnClick();showAdminModal()" class="admin-link">管理员</a>
     </div>
   </div>
 </div>
@@ -323,8 +324,18 @@
 </div>
 
 <script>
+// 音效初始化
+document.addEventListener('click', () => gameSound.init(), { once: true });
+document.addEventListener('keydown', () => gameSound.init(), { once: true });
+
+// 输入框聚焦音效
+document.querySelectorAll('.form-floating-custom input').forEach(inp => {
+  inp.addEventListener('focus', () => gameSound.inputFocus());
+});
+
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  gameSound.loginClick();
   const username = document.getElementById('username').value.trim();
   const password = document.getElementById('password').value;
   const res = await fetch('/api/auth/login', {
@@ -334,6 +345,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   });
   const data = await res.json();
   if (res.ok) {
+    gameSound.loginSuccess();
     try {
       localStorage.setItem('token', data.token);
       localStorage.setItem('username', data.username);
@@ -342,8 +354,11 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       console.warn('localStorage 被阻止，使用 URL 传递 token');
     }
     const target = data.role === 'teacher' ? '/teacher-dashboard.html' : '/student-dashboard.html';
-    location.href = target + '?token=' + encodeURIComponent(data.token) + '&u=' + encodeURIComponent(data.username) + '&r=' + data.role;
+    setTimeout(() => {
+      location.href = target + '?token=' + encodeURIComponent(data.token) + '&u=' + encodeURIComponent(data.username) + '&r=' + data.role;
+    }, 600);
   } else {
+    gameSound.loginFail();
     alert(data.error);
   }
 });
@@ -403,6 +418,9 @@ async function doReset() {
   }
 }
 
+// 全局音量按钮
+gameSound.createVolumeButton(document.body);
+
 // 粒子效果
 (function() {
   const container = document.getElementById('particles');
@@ -422,5 +440,38 @@ async function doReset() {
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
 </body>
 </html>

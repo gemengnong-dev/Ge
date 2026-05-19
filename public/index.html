@@ -333,5 +333,40 @@
 })();
 </script>
 
+
+
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
 </body>
 </html>

@@ -164,6 +164,7 @@
     <button class="btn-start" id="start-btn" onclick="startGame()">开始游戏</button>
     <button class="btn-start" id="reshuffle-btn" onclick="manualReshuffle()" style="background: #f39c12; margin-top: 10px; display: none; float: right; margin-left: 10px;">🔄 洗牌</button>
     <button class="btn-start" id="leaderboard-btn" onclick="showLeaderboard()" style="background: #9b59b6; margin-top: 10px;">🏆 排行榜</button>
+    <button class="btn-start" id="game-bgm-btn" onclick="GameBGM.toggle()" style="background: #2c3e50; margin-top: 10px; margin-left: 10px;">🔇</button>
     <a href="student-dashboard.html" class="btn-start" style="background: #27ae60; display: inline-block; text-decoration: none; margin-top: 10px; margin-left: 10px;">🏠 返回主页</a>
   </div>
 
@@ -186,9 +187,63 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="/js/sound-engine.js"></script>
   <script>
+    // 音效初始化
+    document.addEventListener('click', () => gameSound.init(), { once: true });
+    gameSound.createVolumeButton(document.body);
+
     var token = localStorage.getItem('token');
     if (!token) { alert('请先登录'); window.location.href = '/login.html'; }
+
+    // ===== 音效管理器（Web Audio API 合成，无需外部文件） =====
+    var snd = (function() {
+      var ctx = null;
+      function getCtx() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        return ctx;
+      }
+      function tone(freq, dur, type, vol, startTime) {
+        try {
+          var c = getCtx();
+          var o = c.createOscillator();
+          var g = c.createGain();
+          o.connect(g); g.connect(c.destination);
+          o.type = type || 'sine';
+          o.frequency.value = freq;
+          var t = startTime || c.currentTime;
+          g.gain.setValueAtTime(vol || 0.3, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.start(t); o.stop(t + dur + 0.01);
+        } catch(e) {}
+      }
+      function arpeggio(notes, noteDur, type, vol) {
+        try {
+          var c = getCtx();
+          notes.forEach(function(freq, i) {
+            var o = c.createOscillator();
+            var g = c.createGain();
+            o.connect(g); g.connect(c.destination);
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            var t = c.currentTime + i * noteDur;
+            g.gain.setValueAtTime(vol || 0.25, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + noteDur * 1.5);
+            o.start(t); o.stop(t + noteDur * 2);
+          });
+        } catch(e) {}
+      }
+      return {
+        click:    function() { tone(880, 0.05, 'sine', 0.15); },
+        select:   function() { tone(660, 0.06, 'triangle', 0.18); },
+        match:    function() { arpeggio([523, 659, 784], 0.12, 'sine', 0.25); },
+        mismatch: function() { tone(180, 0.18, 'sawtooth', 0.12); },
+        win:      function() { arpeggio([523, 659, 784, 1047, 1319], 0.1, 'sine', 0.3); },
+        lose:     function() { arpeggio([392, 349, 294, 262], 0.2, 'triangle', 0.2); },
+        shuffle:  function() { arpeggio([800, 600, 400], 0.07, 'sine', 0.1); },
+        timewarn: function() { tone(440, 0.08, 'square', 0.08); }
+      };
+    })();
 
     var urlParams = new URLSearchParams(window.location.search);
     var currentBook = urlParams.get('book') || '必修一';
@@ -295,6 +350,8 @@
       if (card.classList.contains('matched') || card.classList.contains('selected')) return;
       card.classList.add('selected');
       gameState.selectedCards.push(card);
+      snd.select();
+      gameSound.cardFlip();
       if (gameState.selectedCards.length === 2) checkMatch();
     }
 
@@ -471,12 +528,15 @@
           document.getElementById('matched').textContent = gameState.matchedCount + '/8';
           gameState.selectedCards = [];
           gameState.isChecking = false;
+          snd.match();
+          gameSound.matchSuccess();
           
           // 检查是否无解
           if (gameState.matchedCount < 8 && checkDeadlock()) {
             console.log('检测到无解状态，自动重排');
             setTimeout(function() {
               reshuffle();
+              snd.shuffle();
               showToast('已为您重新洗牌！');
             }, 500);
           }
@@ -497,6 +557,8 @@
           }
           card1.classList.add('wrong');
           card2.classList.add('wrong');
+          snd.mismatch();
+          gameSound.matchFail();
           setTimeout(function() {
             card1.classList.remove('selected', 'wrong');
             card2.classList.remove('selected', 'wrong');
@@ -512,6 +574,7 @@
       var m = Math.floor(gameState.timeLeft / 60);
       var s = gameState.timeLeft % 60;
       document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+      if (gameState.timeLeft <= 10 && gameState.timeLeft > 0 && gameState.timeLeft % 2 === 0) snd.timewarn();
       if (gameState.timeLeft <= 0) endGame(false);
     }
 
@@ -524,6 +587,8 @@
       var rd = document.getElementById('result-detail');
 
       if (isWin) {
+        snd.win();
+        gameSound.gameWin();
         var timeUsed = GAME_TIME - gameState.timeLeft;
         var expReward = Math.floor(gameState.score / 10);
         api('/api/match3/record', { 
@@ -548,6 +613,8 @@
         });
         rt.textContent = '🎉 恭喜通关！';
       } else {
+        snd.lose();
+        gameSound.gameOver();
         rt.textContent = '⏰ 时间到！';
         rd.innerHTML = '得分：' + gameState.score + ' / 80<br><span class="no-exp">未完成挑战，无法获得经验值</span><br>再接再厉！';
       }
@@ -587,6 +654,75 @@
     function closeLeaderboard() {
       document.getElementById('leaderboard-modal').style.display = 'none';
     }
+
+    // ===== 连连看背景音乐（离线版 · Wise Digital Emissary.mp3）=====
+    var GameBGM = (function() {
+      // 复用页面上的 <audio id="bgm-audio"> 元素
+      var audio = document.getElementById('bgm-audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgm-audio';
+        audio.loop = true;
+        audio.preload = 'auto';
+        var s = document.createElement('source');
+        s.src = '/audio/Wise Digital Emissary.mp3';
+        s.type = 'audio/mpeg';
+        audio.appendChild(s);
+        document.body.appendChild(audio);
+      }
+      var playing = false;
+      var btn = document.getElementById('game-bgm-btn');
+
+      return {
+        toggle: function() {
+          if (playing) {
+            audio.pause();
+            playing = false;
+            btn.textContent = '🔇';
+            btn.title = '播放背景音乐';
+          } else {
+            audio.play().catch(function(){});
+            playing = true;
+            btn.textContent = '🔊';
+            btn.title = '关闭背景音乐';
+          }
+        },
+        isPlaying: function() { return playing; }
+      };
+    })();
   </script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary2.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary2.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
