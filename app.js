@@ -38,23 +38,38 @@ app.post('/api/admin/reset-database', (req, res) => {
   const { run } = require('./db');
   try {
     // 清空所有数据表（保留表结构）
-    run('DELETE FROM submission_files');
-    run('DELETE FROM submissions');
-    run('DELETE FROM assignments');
-    run('DELETE FROM diligence_log');
-    run('DELETE FROM battles');
-    run('DELETE FROM skill_inventory');
-    run('DELETE FROM pets');
-    run('DELETE FROM class_members');
-    run('DELETE FROM classes');
+    // 注意：必须按照外键依赖顺序删除，避免引用错误
+    
+    // 1. 先删除有外键依赖的表
+    run('DELETE FROM submission_files');       // 依赖 submissions
+    run('DELETE FROM submissions');             // 依赖 assignments, users
+    run('DELETE FROM assignments');             // 依赖 users, classes
+    run('DELETE FROM diligence_log');          // 依赖 users
+    run('DELETE FROM battles');                // 依赖 users, pets
+    run('DELETE FROM skill_inventory');        // 依赖 users, pets
+    run('DELETE FROM pets');                   // 依赖 users
+    run('DELETE FROM class_members');          // 依赖 users, classes
+    run('DELETE FROM match3_records');         // 依赖 users（排行榜）
+    run('DELETE FROM match3_daily_limit');    // 依赖 users
+    run('DELETE FROM exp_logs');               // 依赖 users
+    run('DELETE FROM battle_daily_limit');     // 依赖 users
+    
+    // 2. 最后删除主表
+    run('DELETE FROM classes');                // 依赖 users（teacher_id）
     run('DELETE FROM users');
     
     res.json({ 
-      message: '数据库已清空',
-      cleared: ['users', 'classes', 'class_members', 'assignments', 'submissions', 
-                'submission_files', 'pets', 'skill_inventory', 'battles', 'diligence_log']
+      message: '数据库已清空（含排行榜数据）',
+      cleared: [
+        'users', 'classes', 'class_members', 
+        'assignments', 'submissions', 'submission_files',
+        'pets', 'skill_inventory', 'battles', 'diligence_log',
+        'match3_records', 'match3_daily_limit', 
+        'exp_logs', 'battle_daily_limit'
+      ]
     });
   } catch (e) {
+    console.error('重置数据库失败:', e);
     res.status(500).json({ error: '清空失败: ' + e.message });
   }
 });

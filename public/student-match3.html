@@ -117,6 +117,22 @@
     .result-content p { font-size: 18px; margin: 10px 0; }
     .exp-gain { color: #e74c3c; font-weight: bold; font-size: 22px; }
     .no-exp { color: #999; }
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0,0,0,0.85);
+      color: white;
+      padding: 18px 40px;
+      border-radius: 10px;
+      font-size: 1.4rem;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
@@ -146,6 +162,9 @@
     <div class="card-grid" id="card-grid"></div>
 
     <button class="btn-start" id="start-btn" onclick="startGame()">开始游戏</button>
+    <button class="btn-start" id="reshuffle-btn" onclick="manualReshuffle()" style="background: #f39c12; margin-top: 10px; display: none; float: right; margin-left: 10px;">🔄 洗牌</button>
+    <button class="btn-start" id="leaderboard-btn" onclick="showLeaderboard()" style="background: #9b59b6; margin-top: 10px;">🏆 排行榜</button>
+    <a href="student-dashboard.html" class="btn-start" style="background: #27ae60; display: inline-block; text-decoration: none; margin-top: 10px; margin-left: 10px;">🏠 返回主页</a>
   </div>
 
   <div class="result-modal" id="result-modal">
@@ -157,6 +176,16 @@
     </div>
   </div>
 
+  <div class="result-modal" id="leaderboard-modal">
+    <div class="result-content" style="max-width: 600px;">
+      <h2 id="lb-title">🏆 排行榜</h2>
+      <div id="leaderboard-list" style="max-height: 400px; overflow-y: auto; text-align: left;"></div>
+      <button class="btn-start" onclick="closeLeaderboard()" style="background: #667eea;">关闭</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
   <script>
     var token = localStorage.getItem('token');
     if (!token) { alert('请先登录'); window.location.href = '/login.html'; }
@@ -166,11 +195,13 @@
     var currentUnit = parseInt(urlParams.get('unit')) || 1;
 
     var GAME_TIME = 60;
+    var WRONG_PENALTY = 3;
 
     var gameState = {
       isStarted: false,
       isTimeUp: false,
       isChecking: false,
+      wrongCount: 0,
       score: 0,
       timeLeft: GAME_TIME,
       matchedCount: 0,
@@ -178,9 +209,23 @@
       timerInterval: null
     };
 
-    var wordPairs = [];
+    var GRID_ROWS = 4;
+    var GRID_COLS = 4;
+    var EXT_ROWS = GRID_ROWS + 2;
+    var EXT_COLS = GRID_COLS + 2;
 
     document.getElementById('game-info').textContent = currentBook + ' - Unit ' + currentUnit;
+
+    // 检查每日次数
+    function checkDailyLimit() {
+      return api('/api/match3/daily-check').then(function(data) {
+        if (!data.canPlay) {
+          alert('今日挑战次数已用完！免费3次/天，还需挑战可消耗10勤学点购买。');
+          return false;
+        }
+        return true;
+      });
+    }
 
     function api(url, options) {
       options = Object.assign({ headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } }, options || {});
@@ -192,7 +237,13 @@
 
     function startGame() {
       if (gameState.isStarted) return;
-      api('/api/match3/random-words?count=8&book=' + encodeURIComponent(currentBook) + '&unit=' + currentUnit).then(function(words) {
+      checkDailyLimit().then(function(canStart) {
+        if (!canStart) return;
+        return api('/api/match3/use-play', { method: 'POST', body: JSON.stringify({ usePaid: false }) });
+      }).then(function(playResp) {
+        if (!playResp && playResp !== undefined) return;
+        return api('/api/match3/random-words?count=8&book=' + encodeURIComponent(currentBook) + '&unit=' + currentUnit);
+      }).then(function(words) {
         if (!words || words.length < 8) { alert('单词库不足8个！请选择其他单元。'); return; }
         wordPairs = words.map(function(w) { return { en: w.word, zh: w.translation || w.word }; });
         generateCards();
@@ -201,14 +252,18 @@
         gameState.score = 0;
         gameState.timeLeft = GAME_TIME;
         gameState.matchedCount = 0;
+        gameState.wrongCount = 0;
         gameState.selectedCards = [];
         document.getElementById('score').textContent = '0';
         document.getElementById('timer').textContent = '1:00';
         document.getElementById('matched').textContent = '0/8';
         document.getElementById('start-btn').disabled = true;
+        document.getElementById('reshuffle-btn').style.display = 'inline-block';
         gameState.timerInterval = setInterval(updateTimer, 1000);
       }).catch(function(err) { console.error('开始游戏失败:', err); alert('开始游戏失败，请重试！'); });
     }
+
+    var wordPairs = [];
 
     function generateCards() {
       var grid = document.getElementById('card-grid');
@@ -219,12 +274,14 @@
         cards.push({ id: 'zh-' + index, text: pair.zh, pairId: index, type: 'zh' });
       });
       cards.sort(function() { return Math.random() - 0.5; });
-      cards.forEach(function(card) {
+      cards.forEach(function(card, idx) {
         var el = document.createElement('div');
         el.className = 'card';
         el.id = card.id;
         el.dataset.pairId = card.pairId;
         el.dataset.type = card.type;
+        el.dataset.row = Math.floor(idx / GRID_COLS);
+        el.dataset.col = idx % GRID_COLS;
         el.textContent = card.text;
         el.addEventListener('click', handleCardClick);
         grid.appendChild(el);
@@ -233,92 +290,166 @@
 
     function handleCardClick(e) {
       if (!gameState.isStarted || gameState.isTimeUp || gameState.isChecking) return;
-      var card = e.target;
+      var card = e.target.closest('.card');
+      if (!card) return;
       if (card.classList.contains('matched') || card.classList.contains('selected')) return;
       card.classList.add('selected');
       gameState.selectedCards.push(card);
       if (gameState.selectedCards.length === 2) checkMatch();
     }
 
-    /* ========== 路径检测算法 ========== */
+    /* ========== 借鉴成熟代码的路径检测算法（修复版）========== */
 
-    function getGridPos(card) {
-      var all = Array.from(document.querySelectorAll('.card-grid .card'));
-      var idx = all.indexOf(card);
-      return { row: Math.floor(idx / 4), col: idx % 4 };
+    function getExtendedGrid() {
+      var grid = Array(EXT_ROWS).fill().map(() => Array(EXT_COLS).fill(false));
+      var allCards = document.querySelectorAll('.card-grid .card');
+      allCards.forEach(function(card) {
+        if (!card.classList.contains('matched')) {
+          var row = parseInt(card.dataset.row) + 1; // +1 因为扩展网格
+          var col = parseInt(card.dataset.col) + 1;
+          grid[row][col] = true;
+        }
+      });
+      return grid;
     }
 
-    function lineClear(r1, c1, r2, c2, idx1, idx2) {
-      var ROWS = 4, COLS = 4;
-      var all = Array.from(document.querySelectorAll('.card-grid .card'));
-      if (r1 === r2) {
-        var minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
-        for (var c = minC + 1; c < maxC; c++) {
-          if (c < 0 || c >= COLS) continue;
-          var idx = r1 * COLS + c;
-          if (!all[idx].classList.contains('matched') && idx !== idx1 && idx !== idx2) return false;
-        }
-        return true;
+    function isHorizontalClear(grid, r, c1, c2) {
+      // 边界检查
+      if (r < 0 || r >= EXT_ROWS) return false;
+      if (c1 < 0 || c1 >= EXT_COLS || c2 < 0 || c2 >= EXT_COLS) return false;
+      
+      var minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+      for (var c = minC + 1; c < maxC; c++) {
+        if (grid[r][c]) return false;
       }
-      if (c1 === c2) {
-        var minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
-        for (var r = minR + 1; r < maxR; r++) {
-          if (r < 0 || r >= ROWS) continue;
-          var idx = r * COLS + c1;
-          if (!all[idx].classList.contains('matched') && idx !== idx1 && idx !== idx2) return false;
-        }
-        return true;
+      return true;
+    }
+
+    function isVerticalClear(grid, r1, r2, c) {
+      // 边界检查
+      if (c < 0 || c >= EXT_COLS) return false;
+      if (r1 < 0 || r1 >= EXT_ROWS || r2 < 0 || r2 >= EXT_ROWS) return false;
+      
+      var minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+      for (var r = minR + 1; r < maxR; r++) {
+        if (grid[r][c]) return false;
       }
+      return true;
+    }
+
+    function isOneTurnClear(grid, r1, c1, r2, c2) {
+      // 拐点1: (r1, c2)
+      if (r1 >= 0 && r1 < EXT_ROWS && c2 >= 0 && c2 < EXT_COLS && 
+          !grid[r1][c2] && isHorizontalClear(grid, r1, c1, c2) && isVerticalClear(grid, r1, r2, c2)) return true;
+      // 拐点2: (r2, c1)
+      if (r2 >= 0 && r2 < EXT_ROWS && c1 >= 0 && c1 < EXT_COLS && 
+          !grid[r2][c1] && isVerticalClear(grid, r1, r2, c1) && isHorizontalClear(grid, r2, c1, c2)) return true;
       return false;
     }
 
-    function isEmptyAt(r, c, all, idx1, idx2) {
-      if (r < 0 || r >= 4 || c < 0 || c >= 4) return true;
-      var idx = r * 4 + c;
-      if (idx === idx1 || idx === idx2) return true;
-      return all[idx].classList.contains('matched');
+    function isTwoTurnClear(grid, r1, c1, r2, c2) {
+      // 扫描所有可能的中间行
+      for (var r = 0; r < EXT_ROWS; r++) {
+        if (r >= 0 && r < EXT_ROWS && c1 >= 0 && c1 < EXT_COLS && c2 >= 0 && c2 < EXT_COLS &&
+            !grid[r][c1] && !grid[r][c2]) {
+          if (isVerticalClear(grid, r1, r, c1) && isHorizontalClear(grid, r, c1, r, c2) && isVerticalClear(grid, r, r2, c2)) return true;
+        }
+      }
+      // 扫描所有可能的中间列
+      for (var c = 0; c < EXT_COLS; c++) {
+        if (r1 >= 0 && r1 < EXT_ROWS && r2 >= 0 && r2 < EXT_ROWS && c >= 0 && c < EXT_COLS &&
+            !grid[r1][c] && !grid[r2][c]) {
+          if (isHorizontalClear(grid, r1, c1, c) && isVerticalClear(grid, r1, r2, c) && isHorizontalClear(grid, r2, c, c2)) return true;
+        }
+      }
+      return false;
     }
 
     function canConnect(card1, card2) {
-      var ROWS = 4, COLS = 4;
-      var all = Array.from(document.querySelectorAll('.card-grid .card'));
-      var p1 = getGridPos(card1), p2 = getGridPos(card2);
-      var idx1 = p1.row * COLS + p1.col, idx2 = p2.row * COLS + p2.col;
+      var grid = getExtendedGrid();
+      var p1 = {
+        row: parseInt(card1.dataset.row) + 1, // +1 因为扩展网格
+        col: parseInt(card1.dataset.col) + 1
+      };
+      var p2 = {
+        row: parseInt(card2.dataset.row) + 1,
+        col: parseInt(card2.dataset.col) + 1
+      };
 
       // 0折：直线连通
-      if (lineClear(p1.row, p1.col, p2.row, p2.col, idx1, idx2)) return true;
+      if (p1.row === p2.row && isHorizontalClear(grid, p1.row, p1.col, p2.col)) return true;
+      if (p1.col === p2.col && isVerticalClear(grid, p1.row, p2.row, p1.col)) return true;
 
-      // 1折：同行扫描（垂直拐点）
-      for (var r = -1; r <= ROWS; r++) {
-        if (r === p1.row) continue;
-        if (lineClear(p1.row, p1.col, r, p1.col, idx1, idx2) && lineClear(r, p1.col, p2.row, p2.col, idx1, idx2)) return true;
-      }
-      // 1折：同列扫描（水平拐点）
-      for (var c = -1; c <= COLS; c++) {
-        if (c === p1.col) continue;
-        if (lineClear(p1.row, p1.col, p1.row, c, idx1, idx2) && lineClear(p1.row, c, p2.row, p2.col, idx1, idx2)) return true;
-      }
+      // 1折
+      if (isOneTurnClear(grid, p1.row, p1.col, p2.row, p2.col)) return true;
 
-      // 2折：扫描所有可能的中间列
-      for (var c = -1; c <= COLS; c++) {
-        if (c === p1.col || c === p2.col) continue; // 排除起点/终点所在列，避免零长度线段
-        if (lineClear(p1.row, p1.col, p1.row, c, idx1, idx2)
-         && isEmptyAt(p1.row, c, all, idx1, idx2)
-         && lineClear(p1.row, c, p2.row, c, idx1, idx2)
-         && isEmptyAt(p2.row, c, all, idx1, idx2)
-         && lineClear(p2.row, c, p2.row, p2.col, idx1, idx2)) return true;
-      }
-      // 2折：扫描所有可能的中间行
-      for (var r = -1; r <= ROWS; r++) {
-        if (r === p1.row || r === p2.row) continue; // 排除起点/终点所在行，避免零长度线段
-        if (lineClear(p1.row, p1.col, r, p1.col, idx1, idx2)
-         && isEmptyAt(r, p1.col, all, idx1, idx2)
-         && lineClear(r, p1.col, r, p2.col, idx1, idx2)
-         && isEmptyAt(r, p2.col, all, idx1, idx2)
-         && lineClear(r, p2.col, p2.row, p2.col, idx1, idx2)) return true;
-      }
+      // 2折
+      if (isTwoTurnClear(grid, p1.row, p1.col, p2.row, p2.col)) return true;
 
       return false;
+    }
+
+    /* ========== 无解检测 + 重排 ========== */
+
+    function checkDeadlock() {
+      var all = Array.from(document.querySelectorAll('.card-grid .card'));
+      var unmatched = all.filter(function(el) { return !el.classList.contains('matched'); });
+      
+      for (var i = 0; i < unmatched.length; i++) {
+        for (var j = i + 1; j < unmatched.length; j++) {
+          var c1 = unmatched[i], c2 = unmatched[j];
+          if (c1.dataset.pairId === c2.dataset.pairId && c1.dataset.type !== c2.dataset.type) {
+            if (canConnect(c1, c2)) {
+              return false; // 有合法配对，不是死局
+            }
+          }
+        }
+      }
+      return true; // 无解，死局
+    }
+
+    function reshuffle() {
+      var grid = document.querySelector('.card-grid');
+      var all = Array.from(document.querySelectorAll('.card-grid .card'));
+      var unmatched = all.filter(function(el) { return !el.classList.contains('matched'); });
+      
+      // Fisher-Yates 洗牌：直接操作 unmatched 数组
+      for (var i = unmatched.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = unmatched[i];
+        unmatched[i] = unmatched[j];
+        unmatched[j] = temp;
+      }
+      
+      // 按新顺序重新添加到 grid（DOM 顺序 = 视觉顺序）
+      unmatched.forEach(function(el) {
+        grid.appendChild(el);
+      });
+      
+      // ✅ 关键：按新的 DOM 顺序重新计算 data-row / data-col
+      // css grid 是 4 列，DOM 顺序决定视觉位置
+      var allCards = Array.from(grid.querySelectorAll('.card'));
+      allCards.forEach(function(el, idx) {
+        if (!el.classList.contains('matched')) {
+          el.dataset.row = Math.floor(idx / 4);
+          el.dataset.col = idx % 4;
+        }
+      });
+      
+      console.log('重排完成，剩余' + unmatched.length + '张卡片');
+    }
+
+    function manualReshuffle() {
+      if (!gameState.isStarted || gameState.isTimeUp) return;
+      reshuffle();
+      showToast('已重新洗牌！');
+    }
+
+    function showToast(text) {
+      var toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(function() { toast.classList.remove('show'); }, 1500);
     }
 
     /* ========== 匹配检查（含路径检测）========== */
@@ -340,10 +471,30 @@
           document.getElementById('matched').textContent = gameState.matchedCount + '/8';
           gameState.selectedCards = [];
           gameState.isChecking = false;
+          
+          // 检查是否无解
+          if (gameState.matchedCount < 8 && checkDeadlock()) {
+            console.log('检测到无解状态，自动重排');
+            setTimeout(function() {
+              reshuffle();
+              showToast('已为您重新洗牌！');
+            }, 500);
+          }
+          
           if (gameState.matchedCount === 8) endGame(true);
         }, 300);
       } else {
         setTimeout(function() {
+          gameState.wrongCount++;
+          gameState.timeLeft -= WRONG_PENALTY;
+          var m = Math.floor(gameState.timeLeft / 60);
+          var s = gameState.timeLeft % 60;
+          document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+          if (gameState.timeLeft <= 0) {
+            document.getElementById('timer').textContent = '0:00';
+            endGame(false);
+            return;
+          }
           card1.classList.add('wrong');
           card2.classList.add('wrong');
           setTimeout(function() {
@@ -368,22 +519,33 @@
       clearInterval(gameState.timerInterval);
       gameState.isTimeUp = true;
       gameState.isStarted = false;
+      document.getElementById('reshuffle-btn').style.display = 'none';
       var rt = document.getElementById('result-title');
       var rd = document.getElementById('result-detail');
 
       if (isWin) {
+        var timeUsed = GAME_TIME - gameState.timeLeft;
         var expReward = Math.floor(gameState.score / 10);
-        api('/api/pet/add-exp', { method: 'POST', body: JSON.stringify({ exp: expReward }) })
-          .then(function(resp) {
-            rd.innerHTML = '得分：' + gameState.score
-              + '<br><span class="exp-gain">🎉 获得经验值：+' + expReward + '</span>'
-              + '<br>用时：' + formatTime(GAME_TIME - gameState.timeLeft)
-              + (resp.levelUp ? '<br><span class="exp-gain">⬆️ 宠物升级！Lv.' + resp.oldLevel + ' → Lv.' + resp.newLevel + '</span>' : '');
-          })
-          .catch(function(e) {
-            console.error('添加经验失败:', e);
-            rd.innerHTML = '得分：' + gameState.score + '<br><span class="exp-gain">获得经验值：+' + expReward + '</span><br>用时：' + formatTime(GAME_TIME - gameState.timeLeft);
-          });
+        api('/api/match3/record', { 
+          method: 'POST', 
+          body: JSON.stringify({ 
+            book: currentBook, 
+            unit: currentUnit, 
+            bestTime: timeUsed, 
+            bestScore: gameState.score 
+          }) 
+        }).then(function(recResp) {
+          var recordMsg = recResp && recResp.isNewRecord ? '<br><span class="exp-gain">🏆 新纪录！</span>' : '';
+          return api('/api/pet/add-exp', { method: 'POST', body: JSON.stringify({ exp: expReward }) });
+        }).then(function(resp) {
+          rd.innerHTML = '得分：' + gameState.score
+            + '<br><span class="exp-gain">🎉 获得经验值：+' + expReward + '</span>'
+            + '<br>用时：' + formatTime(timeUsed)
+            + (resp && resp.levelUp ? '<br><span class="exp-gain">⬆️ 宠物升级！Lv.' + resp.oldLevel + ' → Lv.' + resp.newLevel + '</span>' : '');
+        }).catch(function(e) {
+          console.error('提交成绩失败:', e);
+          rd.innerHTML = '得分：' + gameState.score + '<br><span class="exp-gain">获得经验值：+' + expReward + '</span><br>用时：' + formatTime(timeUsed);
+        });
         rt.textContent = '🎉 恭喜通关！';
       } else {
         rt.textContent = '⏰ 时间到！';
@@ -398,6 +560,32 @@
       document.getElementById('result-modal').style.display = 'none';
       document.getElementById('start-btn').disabled = false;
       startGame();
+    }
+
+    function showLeaderboard() {
+      api('/api/match3/leaderboard?book=' + encodeURIComponent(currentBook) + '&unit=' + currentUnit)
+        .then(function(records) {
+          if (!records || records.length === 0) {
+            document.getElementById('leaderboard-list').innerHTML = '<p style="text-align: center; color: #666;">暂无记录，成为第一个上榜者吧！</p>';
+          } else {
+            var html = '<table style="width: 100%; font-size: 14px; border-collapse: collapse;"><tr style="background: #667eea; color: white;"><th style="padding: 8px; width: 40px;">#</th><th style="padding: 8px; min-width: 100px; text-align: left;">玩家</th><th style="padding: 8px; width: 80px; text-align: center;">用时</th><th style="padding: 8px; width: 60px; text-align: center;">得分</th></tr>';
+            records.forEach(function(r, i) {
+              var name = r.real_name || r.username || '未知';
+              var time = Math.floor(r.best_time / 60) + '分' + (r.best_time % 60) + '秒';
+              html += '<tr style="background: ' + (i % 2 === 0 ? '#f8f9fa' : '#fff') + ';"><td style="padding: 8px; text-align: center;">' + (i + 1) + '</td><td style="padding: 8px;">' + name + '</td><td style="padding: 8px; text-align: center;">' + time + '</td><td style="padding: 8px; text-align: center;">' + r.best_score + '</td></tr>';
+            });
+            html += '</table>';
+            document.getElementById('leaderboard-list').innerHTML = html;
+          }
+          document.getElementById('leaderboard-modal').style.display = 'flex';
+        })
+        .catch(function(e) {
+          alert('加载排行榜失败：' + e.message);
+        });
+    }
+
+    function closeLeaderboard() {
+      document.getElementById('leaderboard-modal').style.display = 'none';
     }
   </script>
 </body>

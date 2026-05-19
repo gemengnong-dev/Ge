@@ -3,161 +3,429 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>注册</title>
+  <title>注册 - 班级管理系统</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-  <div class="container mt-5" style="max-width: 400px;">
-    <h2 class="mb-4 text-center">📝 注册新账号</h2>
-    <form id="registerForm">
-      <div class="mb-3">
-        <label>用户名</label>
-        <input type="text" class="form-control" id="username" required placeholder="输入用户名">
-      </div>
-      <div class="mb-3">
-        <label>密码</label>
-        <input type="password" class="form-control" id="password" required placeholder="输入密码">
-      </div>
-      <div class="mb-3">
-        <label>角色</label>
-        <select class="form-select" id="role" required onchange="toggleFields()">
-          <option value="">选择角色</option>
-          <option value="teacher">👨‍🏫 教师</option>
-          <option value="student">👨‍🎓 学生</option>
-        </select>
-      </div>
-      <!-- 学生实名（仅学生显示） -->
-      <div class="mb-3" id="studentInfoGroup" style="display:none;">
-        <label>真实姓名</label>
-        <input type="text" class="form-control" id="realName" placeholder="输入真实姓名">
-        <label class="mt-2">学号</label>
-        <input type="text" class="form-control" id="studentId" placeholder="输入学号">
-        <div class="row mt-2">
-          <div class="col-6">
-            <label>年段</label>
-            <select class="form-select" id="gradeLevel">
-              <option value="">选择年段</option>
-              <option value="高一">高一</option>
-              <option value="高二">高二</option>
-              <option value="高三">高三</option>
-            </select>
-          </div>
-          <div class="col-6">
-            <label>班级</label>
-            <select class="form-select" id="classNumber">
-              <option value="">选择班级</option>
-              <option value="1">1班</option>
-              <option value="2">2班</option>
-              <option value="3">3班</option>
-              <option value="4">4班</option>
-              <option value="5">5班</option>
-              <option value="6">6班</option>
-              <option value="7">7班</option>
-              <option value="8">8班</option>
-              <option value="9">9班</option>
-              <option value="10">10班</option>
-              <option value="11">11班</option>
-              <option value="12">12班</option>
-              <option value="13">13班</option>
-              <option value="14">14班</option>
-              <option value="15">15班</option>
-              <option value="16">16班</option>
-              <option value="17">17班</option>
-              <option value="18">18班</option>
-              <option value="19">19班</option>
-              <option value="20">20班</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <!-- 教师密码+班级（仅教师显示） -->
-      <div class="mb-3" id="teacherPwdGroup" style="display:none;">
-        <label>教师注册密码</label>
-        <input type="password" class="form-control" id="teacherPwd" placeholder="输入教师密码">
-        <div class="row mt-2">
-          <div class="col-6">
-            <label>年段</label>
-            <select class="form-select" id="teacherGradeLevel">
-              <option value="">选择年段</option>
-              <option value="高一">高一</option>
-              <option value="高二">高二</option>
-              <option value="高三">高三</option>
-            </select>
-          </div>
-          <div class="col-6">
-            <label>班级</label>
-            <select class="form-select" id="teacherClassNumber">
-              <option value="">选择班级</option>
-              <option value="1">1班</option><option value="2">2班</option><option value="3">3班</option><option value="4">4班</option><option value="5">5班</option>
-              <option value="6">6班</option><option value="7">7班</option><option value="8">8班</option><option value="9">9班</option><option value="10">10班</option>
-              <option value="11">11班</option><option value="12">12班</option><option value="13">13班</option><option value="14">14班</option><option value="15">15班</option>
-              <option value="16">16班</option><option value="17">17班</option><option value="18">18班</option><option value="19">19班</option><option value="20">20班</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <button type="submit" class="btn btn-success w-100">立即注册</button>
-    </form>
-    <p class="mt-3 text-center">已有账号？<a href="/login.html">登录</a></p>
-  </div>
-  <script>
-    // 根据角色显示/隐藏字段
-    function toggleFields() {
-      const role = document.getElementById('role').value;
-      document.getElementById('studentInfoGroup').style.display = role === 'student' ? 'block' : 'none';
-      document.getElementById('teacherPwdGroup').style.display = role === 'teacher' ? 'block' : 'none';
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      background: #0a0a1a;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #fff;
     }
-    
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
-      const role = document.getElementById('role').value;
-      const realName = document.getElementById('realName').value.trim();
-      const studentId = document.getElementById('studentId').value.trim();
-      const gradeLevel = document.getElementById('gradeLevel').value;
-      const classNumber = document.getElementById('classNumber').value;
-      const teacherPwd = document.getElementById('teacherPwd').value;
-      
-      if (!username || !password || !role) return alert('请填写所有必填字段');
-      if (role === 'student') {
-        if (!realName) return alert('学生必须填写真实姓名');
-        if (!studentId) return alert('学生必须填写学号');
-        if (!gradeLevel) return alert('学生必须选择年段');
-        if (!classNumber) return alert('学生必须选择班级');
-      }
-      if (role === 'teacher' && !teacherPwd) return alert('教师必须填写注册密码');
-      
-      const body = { username, password, role };
-      if (role === 'student') {
-        body.realName = realName;
-        body.studentId = studentId;
-        body.gradeLevel = gradeLevel;
-        body.classNumber = classNumber;
-      }
-      if (role === 'teacher') {
-        if (!teacherPwd) return alert('教师必须填写注册密码');
-        const teacherGrade = document.getElementById('teacherGradeLevel').value;
-        const teacherClass = document.getElementById('teacherClassNumber').value;
-        if (!teacherGrade || !teacherClass) return alert('教师必须选择年段和班级');
-        body.teacherPwd = teacherPwd;
-        body.gradeLevel = teacherGrade;
-        body.classNumber = teacherClass;
-      }
-      
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      if (res.ok) {
-        alert('注册成功！请登录');
-        location.href = '/login.html';
-      } else {
-        alert(data.error);
-      }
-    });
-  </script>
+
+    /* 动态背景 */
+    .bg-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+      background:
+        radial-gradient(ellipse at 30% 60%, rgba(168,85,247,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 30%, rgba(79,172,254,0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(108,92,231,0.08) 0%, transparent 50%),
+        linear-gradient(180deg, #0a0a1a 0%, #0d1025 40%, #111033 100%);
+    }
+    .glow-orb {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      pointer-events: none; z-index: 0;
+      animation: orb-drift 8s ease-in-out infinite alternate;
+    }
+    .glow-orb-1 { width: 280px; height: 280px; background: rgba(168,85,247,0.12); top: 20%; right: 15%; }
+    .glow-orb-2 { width: 220px; height: 220px; background: rgba(79,172,254,0.08); bottom: 25%; left: 12%; animation-delay: -4s; }
+    @keyframes orb-drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, -20px) scale(1.15); }
+    }
+
+    /* 粒子 */
+    .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+    .particle {
+      position: absolute; width: 4px; height: 4px;
+      background: rgba(168,85,247,0.6); border-radius: 50%;
+      animation: float-up linear infinite;
+      box-shadow: 0 0 6px rgba(168,85,247,0.4), 0 0 12px rgba(168,85,247,0.2);
+    }
+    @keyframes float-up {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 1; transform: translateY(90vh) scale(1); }
+      90% { opacity: 0.6; }
+      100% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+    }
+
+    /* 主区域 */
+    .main-content {
+      position: relative; z-index: 10; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* Logo */
+    .logo-area { text-align: center; margin-bottom: 28px; animation: fadeInDown 0.8s ease-out; }
+    .logo-icon {
+      font-size: 3.8rem; display: inline-block;
+      animation: logo-pulse 3s ease-in-out infinite;
+      filter: drop-shadow(0 0 25px rgba(108,92,231,0.5));
+    }
+    @keyframes logo-pulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.08) rotate(-3deg); }
+      75% { transform: scale(1.05) rotate(3deg); }
+    }
+    .logo-title {
+      font-size: 2.4rem; font-weight: 900;
+      background: linear-gradient(135deg, #fff 0%, #c4b5fd 40%, #a78bfa 70%, #60a5fa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      letter-spacing: 4px; margin-top: 12px;
+    }
+    .logo-subtitle { font-size: 1rem; color: rgba(255,255,255,0.45); margin-top: 8px; letter-spacing: 2px; }
+
+    /* 卡片 */
+    .reg-card {
+      width: 100%; max-width: 440px;
+      background: linear-gradient(135deg, rgba(30,30,60,0.75) 0%, rgba(45,27,105,0.35) 100%);
+      border: 1px solid rgba(108,92,231,0.2);
+      border-radius: 24px; padding: 36px 30px;
+      backdrop-filter: blur(12px);
+      animation: fadeInUp 0.8s ease-out 0.2s both;
+      position: relative; overflow: hidden;
+      max-height: 80vh; overflow-y: auto;
+    }
+    .reg-card::-webkit-scrollbar { width: 4px; }
+    .reg-card::-webkit-scrollbar-track { background: transparent; }
+    .reg-card::-webkit-scrollbar-thumb { background: rgba(168,85,247,0.3); border-radius: 4px; }
+    .reg-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(108,92,231,0.6), transparent);
+    }
+    .card-title {
+      font-size: 1.35rem; font-weight: 700; color: #e8e8e8;
+      text-align: center; margin-bottom: 24px;
+    }
+    .card-title i { margin-right: 8px; color: #a78bfa; }
+
+    /* 表单 */
+    .form-group-custom { margin-bottom: 14px; }
+    .form-group-custom label {
+      display: block; font-size: 0.82rem; color: rgba(255,255,255,0.5);
+      margin-bottom: 5px; font-weight: 500; letter-spacing: 0.5px;
+    }
+    .form-group-custom .input-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: rgba(168,85,247,0.5); font-size: 1rem; pointer-events: none;
+      transition: color 0.3s;
+    }
+    .form-group-custom input,
+    .form-group-custom select {
+      width: 100%; padding: 11px 14px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; color: #e8e8e8;
+      font-size: 0.92rem; outline: none;
+      transition: all 0.3s;
+    }
+    .form-group-custom select { padding-left: 14px; cursor: pointer; }
+    .form-group-custom select option { background: #1e1e3e; color: #e8e8e8; }
+    .form-group-custom input::placeholder { color: rgba(255,255,255,0.2); }
+    .form-group-custom input:focus,
+    .form-group-custom select:focus {
+      border-color: rgba(108,92,231,0.5);
+      box-shadow: 0 0 0 3px rgba(108,92,231,0.1), 0 0 20px rgba(108,92,231,0.08);
+    }
+    .form-group-custom input:focus ~ .input-icon { color: #a78bfa; }
+    .input-wrap { position: relative; }
+    .input-wrap input { padding-left: 38px; }
+
+    .row-custom { display: flex; gap: 12px; }
+    .row-custom > div { flex: 1; }
+
+    /* 条件区域 */
+    .conditional-group {
+      overflow: hidden; max-height: 0; opacity: 0;
+      transition: max-height 0.4s ease, opacity 0.3s ease, margin 0.3s ease;
+      margin-top: 0;
+    }
+    .conditional-group.active {
+      max-height: 500px; opacity: 1; margin-top: 16px;
+    }
+
+    /* 分割线 */
+    .divider {
+      border: none; height: 1px; margin: 16px 0;
+      background: linear-gradient(90deg, transparent, rgba(108,92,231,0.2), transparent);
+    }
+
+    /* 按钮 */
+    .btn-glow {
+      width: 100%; padding: 12px; font-size: 1.05rem; font-weight: 700;
+      border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, #6c5ce7 0%, #a855f7 100%);
+      color: #fff; letter-spacing: 1px;
+      box-shadow: 0 4px 20px rgba(108,92,231,0.35);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-glow:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 8px 32px rgba(108,92,231,0.5);
+    }
+    .btn-glow:active { transform: translateY(0) scale(0.99); }
+
+    /* 底部链接 */
+    .bottom-links {
+      text-align: center; margin-top: 20px;
+      font-size: 0.88rem; color: rgba(255,255,255,0.4);
+    }
+    .bottom-links a { color: #a78bfa; text-decoration: none; transition: color 0.3s; }
+    .bottom-links a:hover { color: #c4b5fd; text-decoration: underline; }
+
+    /* 角色选择卡片 */
+    .role-cards { display: flex; gap: 12px; }
+    .role-card {
+      flex: 1; padding: 16px 12px; text-align: center;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px; cursor: pointer;
+      transition: all 0.3s;
+    }
+    .role-card:hover { border-color: rgba(108,92,231,0.3); background: rgba(108,92,231,0.06); }
+    .role-card.active {
+      border-color: rgba(108,92,231,0.6);
+      background: rgba(108,92,231,0.1);
+      box-shadow: 0 0 20px rgba(108,92,231,0.1);
+    }
+    .role-card .role-icon { font-size: 2rem; margin-bottom: 6px; }
+    .role-card .role-name { font-size: 0.9rem; font-weight: 600; color: #ccc; }
+    .role-card.active .role-name { color: #e8e8e8; }
+    .role-card input { display: none; }
+
+    /* 动画 */
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    .back-home {
+      position: fixed; top: 20px; left: 20px; z-index: 100;
+      color: rgba(255,255,255,0.4); font-size: 0.85rem; text-decoration: none;
+      display: flex; align-items: center; gap: 6px; transition: color 0.3s;
+    }
+    .back-home:hover { color: #a78bfa; }
+
+    @media (max-width: 640px) {
+      .logo-title { font-size: 1.8rem; }
+      .logo-icon { font-size: 2.8rem; }
+      .reg-card { padding: 28px 20px; border-radius: 18px; }
+      .row-custom { flex-direction: column; gap: 10px; }
+      .role-cards { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+<div class="particles" id="particles"></div>
+
+<a href="/" class="back-home"><i class="bi bi-arrow-left"></i> 返回首页</a>
+
+<div class="main-content">
+  <div class="logo-area">
+    <div class="logo-icon">📚</div>
+    <h1 class="logo-title">班级管理系统</h1>
+    <p class="logo-subtitle">厦门第十中学 · 游戏化学习平台</p>
+  </div>
+
+  <div class="reg-card">
+    <div class="card-title"><i class="bi bi-person-plus"></i>注册新账号</div>
+    <form id="registerForm">
+      <!-- 用户名 -->
+      <div class="form-group-custom input-wrap">
+        <label>用户名</label>
+        <input type="text" id="username" placeholder="输入用户名" required>
+        <i class="bi bi-person input-icon"></i>
+      </div>
+      <!-- 密码 -->
+      <div class="form-group-custom input-wrap">
+        <label>密码</label>
+        <input type="password" id="password" placeholder="输入密码" required>
+        <i class="bi bi-lock input-icon"></i>
+      </div>
+
+      <hr class="divider">
+
+      <!-- 角色选择 -->
+      <div class="form-group-custom">
+        <label>选择身份</label>
+        <div class="role-cards">
+          <label class="role-card" id="roleCardStudent" onclick="selectRole('student')">
+            <input type="radio" name="role" value="student">
+            <div class="role-icon">👨‍🎓</div>
+            <div class="role-name">学生</div>
+          </label>
+          <label class="role-card" id="roleCardTeacher" onclick="selectRole('teacher')">
+            <input type="radio" name="role" value="teacher">
+            <div class="role-icon">👨‍🏫</div>
+            <div class="role-name">教师</div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 学生字段 -->
+      <div class="conditional-group" id="studentFields">
+        <div class="form-group-custom input-wrap">
+          <label>真实姓名</label>
+          <input type="text" id="realName" placeholder="输入真实姓名">
+          <i class="bi bi-card-text input-icon"></i>
+        </div>
+        <div class="form-group-custom input-wrap">
+          <label>学号</label>
+          <input type="text" id="studentId" placeholder="输入学号">
+          <i class="bi bi-hash input-icon"></i>
+        </div>
+        <div class="row-custom">
+          <div class="form-group-custom">
+            <label>年段</label>
+            <select id="gradeLevel">
+              <option value="">选择年段</option>
+              <option value="高一">高一</option>
+              <option value="高二">高二</option>
+              <option value="高三">高三</option>
+            </select>
+          </div>
+          <div class="form-group-custom">
+            <label>班级</label>
+            <select id="classNumber">
+              <option value="">选择班级</option>
+              <option value="1">1班</option><option value="2">2班</option><option value="3">3班</option>
+              <option value="4">4班</option><option value="5">5班</option><option value="6">6班</option>
+              <option value="7">7班</option><option value="8">8班</option><option value="9">9班</option>
+              <option value="10">10班</option><option value="11">11班</option><option value="12">12班</option>
+              <option value="13">13班</option><option value="14">14班</option><option value="15">15班</option>
+              <option value="16">16班</option><option value="17">17班</option><option value="18">18班</option>
+              <option value="19">19班</option><option value="20">20班</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 教师字段 -->
+      <div class="conditional-group" id="teacherFields">
+        <div class="form-group-custom input-wrap">
+          <label>教师注册密码</label>
+          <input type="password" id="teacherPwd" placeholder="输入教师注册密码">
+          <i class="bi bi-shield-lock input-icon"></i>
+        </div>
+        <div class="row-custom">
+          <div class="form-group-custom">
+            <label>年段</label>
+            <select id="teacherGradeLevel">
+              <option value="">选择年段</option>
+              <option value="高一">高一</option>
+              <option value="高二">高二</option>
+              <option value="高三">高三</option>
+            </select>
+          </div>
+          <div class="form-group-custom">
+            <label>班级</label>
+            <select id="teacherClassNumber">
+              <option value="">选择班级</option>
+              <option value="1">1班</option><option value="2">2班</option><option value="3">3班</option>
+              <option value="4">4班</option><option value="5">5班</option><option value="6">6班</option>
+              <option value="7">7班</option><option value="8">8班</option><option value="9">9班</option>
+              <option value="10">10班</option><option value="11">11班</option><option value="12">12班</option>
+              <option value="13">13班</option><option value="14">14班</option><option value="15">15班</option>
+              <option value="16">16班</option><option value="17">17班</option><option value="18">18班</option>
+              <option value="19">19班</option><option value="20">20班</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-glow" style="margin-top:20px;">立即注册</button>
+    </form>
+    <div class="bottom-links">
+      已有账号？<a href="/login.html">去登录</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// 角色选择
+let selectedRole = '';
+function selectRole(role) {
+  selectedRole = role;
+  document.getElementById('roleCardStudent').classList.toggle('active', role === 'student');
+  document.getElementById('roleCardTeacher').classList.toggle('active', role === 'teacher');
+  document.getElementById('studentFields').classList.toggle('active', role === 'student');
+  document.getElementById('teacherFields').classList.toggle('active', role === 'teacher');
+}
+
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  
+  if (!username || !password) return alert('请填写用户名和密码');
+  if (!selectedRole) return alert('请选择身份');
+
+  const body = { username, password, role: selectedRole };
+  
+  if (selectedRole === 'student') {
+    const realName = document.getElementById('realName').value.trim();
+    const studentId = document.getElementById('studentId').value.trim();
+    const gradeLevel = document.getElementById('gradeLevel').value;
+    const classNumber = document.getElementById('classNumber').value;
+    if (!realName) return alert('请填写真实姓名');
+    if (!studentId) return alert('请填写学号');
+    if (!gradeLevel) return alert('请选择年段');
+    if (!classNumber) return alert('请选择班级');
+    body.realName = realName;
+    body.studentId = studentId;
+    body.gradeLevel = gradeLevel;
+    body.classNumber = classNumber;
+  }
+  
+  if (selectedRole === 'teacher') {
+    const teacherPwd = document.getElementById('teacherPwd').value;
+    const teacherGrade = document.getElementById('teacherGradeLevel').value;
+    const teacherClass = document.getElementById('teacherClassNumber').value;
+    if (!teacherPwd) return alert('请填写教师注册密码');
+    if (!teacherGrade || !teacherClass) return alert('请选择年段和班级');
+    body.teacherPwd = teacherPwd;
+    body.gradeLevel = teacherGrade;
+    body.classNumber = teacherClass;
+  }
+  
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (res.ok) {
+    alert('注册成功！请登录');
+    location.href = '/login.html';
+  } else {
+    alert(data.error);
+  }
+});
+
+// 粒子效果
+(function() {
+  const container = document.getElementById('particles');
+  const count = window.innerWidth < 640 ? 12 : 20;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.width = (Math.random() * 4 + 2) + 'px';
+    p.style.height = p.style.width;
+    p.style.animationDuration = (Math.random() * 12 + 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    const colors = ['rgba(168,85,247,0.5)', 'rgba(79,172,254,0.5)', 'rgba(236,72,153,0.4)', 'rgba(108,92,231,0.5)'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    container.appendChild(p);
+  }
+})();
+</script>
 </body>
 </html>

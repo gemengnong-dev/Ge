@@ -4,6 +4,19 @@ const { SPECIES, SKILLS, calcStats, beats } = require('../game-data');
 
 const router = express.Router();
 
+// ========== 战斗每日限制检查 ==========
+function checkBattleLimit(userId) {
+  const today = new Date().toISOString().slice(0, 10);
+  let limit = get('SELECT * FROM battle_daily_limit WHERE student_id = ? AND date = ?', [userId, today]);
+  if (!limit) {
+    run('INSERT INTO battle_daily_limit (student_id, date, free_battles) VALUES (?, ?, 3)', [userId, today]);
+    limit = { free_battles: 3, paid_battles: 0 };
+  }
+  const pet = get('SELECT diligence_points FROM pets WHERE student_id = ?', [userId]);
+  const canPay = pet && pet.diligence_points >= 1;
+  return { limit, canPay };
+}
+
 // 获取班级内可挑战的学生列表
 router.get('/opponents/:classId', (req, res) => {
   const members = all(`
@@ -23,9 +36,33 @@ router.get('/opponents/:classId', (req, res) => {
 });
 
 // 发起战斗 (异步) - 随机技能释放
+// 获取今日战斗状态
+router.get('/daily-status', (req, res) => {
+  const { limit, canPay } = checkBattleLimit(req.user.id);
+  res.json({
+    freeBattles: limit.free_battles,
+    paidBattles: limit.paid_battles,
+    canPlay: limit.free_battles + limit.paid_battles > 0,
+    canPay,
+    costToPay: 1
+  });
+});
+
 router.post('/fight', (req, res) => {
-  const { defenderId, classId } = req.body;
+  const { defenderId, classId, usePaid } = req.body;
   if (!defenderId) return res.status(400).json({ error: '请选择对手' });
+
+  // 检查每日限制
+  const { limit, canPay } = checkBattleLimit(req.user.id);
+  const today = new Date().toISOString().slice(0, 10);
+  if (usePaid) {
+    if (!canPay) return res.status(400).json({ error: '勤学点不足1点' });
+    run('UPDATE pets SET diligence_points = diligence_points - 1 WHERE student_id = ?', [req.user.id]);
+    run('UPDATE battle_daily_limit SET paid_battles = paid_battles + 1, last_battle_at = CURRENT_TIMESTAMP WHERE student_id = ? AND date = ?', [req.user.id, today]);
+  } else {
+    if (limit.free_battles <= 0) return res.status(400).json({ error: '今日免费战斗次数已用完，可用1勤学点继续' });
+    run('UPDATE battle_daily_limit SET free_battles = free_battles - 1, last_battle_at = CURRENT_TIMESTAMP WHERE student_id = ? AND date = ?', [req.user.id, today]);
+  }
 
   const attackerPet = get('SELECT * FROM pets WHERE student_id=? AND is_hatched=1', [req.user.id]);
   if (!attackerPet) return res.status(400).json({ error: '请先孵化宠物' });
@@ -109,7 +146,7 @@ router.post('/fight', (req, res) => {
 
   // 给获胜者加EXP
   if (winnerId) {
-    const expGain = 30;
+    const expGain = 2;
     const winnerPet = winnerId === req.user.id ? attackerPet : defenderPet;
     let newExp = (winnerPet.exp || 0) + expGain;
     let newLevel = winnerPet.level;

@@ -267,4 +267,52 @@ router.get('/wiki/skills', (req, res) => {
   res.json(data);
 });
 
+// 添加经验值（连连看等游戏调用）
+// 每级所需经验 = level * 100（Lv.1→100, Lv.2→200, ...）
+router.post('/add-exp', (req, res) => {
+  if (req.user.role !== 'student') return res.status(403).json({ error: '仅学生可用' });
+  const { exp } = req.body;
+  if (!exp || exp <= 0 || exp > 1000) return res.status(400).json({ error: '经验值无效' });
+
+  const pet = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+  if (!pet || !pet.is_hatched) return res.status(400).json({ error: '请先孵化宠物' });
+
+  var oldLevel = pet.level;
+  var newExp = (pet.exp || 0) + exp;
+  var newLevel = oldLevel;
+  var levelUp = false;
+
+  // 升级循环：每级需要 level * 100 经验
+  while (true) {
+    var needed = newLevel * 100;
+    if (newExp >= needed) {
+      newExp -= needed;
+      newLevel++;
+      levelUp = true;
+    } else {
+      break;
+    }
+  }
+
+  run('UPDATE pets SET exp=?, level=? WHERE student_id=?', [newExp, newLevel, req.user.id]);
+
+  // 如果升级了，重新计算属性
+  var stats = null;
+  if (levelUp) {
+    const updated = get('SELECT * FROM pets WHERE student_id = ?', [req.user.id]);
+    stats = calcStats(updated.hp_base, updated.atk_base, updated.def_base, updated.spd_base, updated.level);
+  }
+
+  res.json({
+    message: '+' + exp + ' 经验值' + (levelUp ? '，升级！' : ''),
+    expAdded: exp,
+    totalExp: newExp,
+    level: newLevel,
+    oldLevel: oldLevel,
+    newLevel: newLevel,
+    levelUp: levelUp,
+    newStats: stats
+  });
+});
+
 module.exports = router;

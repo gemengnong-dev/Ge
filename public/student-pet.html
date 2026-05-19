@@ -375,6 +375,9 @@ function renderPetPanel(pet) {
             <div><span style="color:#a78bfa;font-weight:700;font-size:1.1rem;">Lv.${pet.level}</span> <span style="color:#666;font-size:0.85rem;">EXP: ${pet.exp % 100}/100</span></div>
             <div style="color:#fbbf24;font-weight:800;font-size:1.2rem;">CP: ${pet.cp}</div>
           </div>
+          <div style="margin-top:8px;font-size:0.75rem;color:#888;">
+            💡 <a href="javascript:void(0)" onclick="showExpLogs()" style="color:#22c55e;text-decoration:underline;">查看经验记录</a>
+          </div>
         </div>
         <!-- 四维属性 -->
         <div class="card-glass" style="margin-bottom:14px;">
@@ -428,7 +431,7 @@ function renderPetPanel(pet) {
   <!-- TAB 4: 战斗 -->
   <div class="tab-pane fade" id="tab-battle">
     <div class="card-glass">
-      <div class="card-header-modern"><i class="bi bi-sword"></i> 选择对手挑战</div>
+      <div class="card-header-modern"><i class="bi bi-sword"></i> 选择对手挑战 <span id="battleLimitInfo" style="font-size:0.75rem;color:#aaa;float:right;"></span></div>
       <div id="battleList"><p style="color:#666;">加载中...</p></div>
     </div>
   </div>
@@ -611,6 +614,14 @@ async function loadBattleList() {
     if (classes && classes.length) { classId = classes[0].id; localStorage.setItem('currentClassId', classId); }
   }
   if (!classId) { const el=document.getElementById('battleList'); if(el) el.innerHTML='<p style="color:#666;">请先加入班级</p>'; return; }
+  // 查询每日战斗次数
+  let battleStatus = null;
+  try { battleStatus = await api('/api/battle/daily-status'); } catch(e) {}
+  const limitEl = document.getElementById('battleLimitInfo');
+  if (limitEl && battleStatus) {
+    limitEl.textContent = `今日免费: ${battleStatus.freeBattles}次 | 付费: ${battleStatus.paidBattles}次`;
+  }
+  window._battleStatus = battleStatus;
   const opponents = await api(`/api/battle/opponents/${classId}`);
   const el = document.getElementById('battleList');
   if (!el) return;
@@ -627,9 +638,20 @@ async function loadBattleList() {
 }
 
 async function fight(defenderId) {
+  // 检查免费次数
+  const status = window._battleStatus;
+  let usePaid = false;
+  if (status && status.freeBattles <= 0) {
+    if (status.canPay) {
+      if (!confirm('今日免费次数已用完，是否消耗1勤学点继续战斗？')) return;
+      usePaid = true;
+    } else {
+      alert('今日战斗次数已用完，且勤学点不足'); return;
+    }
+  }
   const res = await api('/api/battle/fight', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ defenderId, classId })
+    body: JSON.stringify({ defenderId, classId, usePaid })
   });
   if (!res) return;
   const m = document.createElement('div');
@@ -829,6 +851,40 @@ async function showBattleLog(battleId) {
   document.body.appendChild(m);
   new bootstrap.Modal(m).show();
   m.addEventListener('hidden.bs.modal', () => m.remove());
+}
+
+// 经验记录弹窗
+function showExpLogs() {
+  api('/api/match3/exp-logs').then(function(logs) {
+    var html = '<div class="modal fade" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content bg-dark text-light">'
+      + '<div class="modal-header"><h5 class="modal-title"><i class="bi bi-clock-history"></i> 经验获取记录</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>'
+      + '<div class="modal-body" style="max-height:600px;overflow-y:auto;">';
+    if (!logs || logs.length === 0) {
+      html += '<p style="text-align:center;color:#666;">暂无记录</p>';
+    } else {
+      html += '<table style="width:100%;font-size:0.85rem;border-collapse:collapse;">'
+        + '<tr style="background:#333;color:#aaa;"><th style="padding:8px;text-align:left;">时间</th><th style="padding:8px;">经验</th><th style="padding:8px;text-align:left;">来源</th></tr>';
+      logs.forEach(function(log) {
+        var time = log.created_at ? log.created_at.replace('T', ' ').substring(0, 16) : '-';
+        html += '<tr style="border-bottom:1px solid #333;">'
+          + '<td style="padding:8px;">' + time + '</td>'
+          + '<td style="padding:8px;text-align:center;color:#22c55e;font-weight:700;">+' + log.exp_change + '</td>'
+          + '<td style="padding:8px;">' + (log.description || log.source) + '</td>'
+          + '</tr>';
+      });
+      html += '</table>';
+    }
+    html += '</div></div></div></div>';
+    var modalEl = document.createElement('div');
+    modalEl.innerHTML = html;
+    modalEl = modalEl.firstElementChild; // 获取 .modal 元素
+    document.body.appendChild(modalEl);
+    var modal = new bootstrap.Modal(modalEl);
+    modal.show();
+    modalEl.addEventListener('hidden.bs.modal', function() { this.remove(); });
+  }).catch(function(e) {
+    alert('加载经验记录失败：' + e.message);
+  });
 }
 
 // 标签页切换时加载

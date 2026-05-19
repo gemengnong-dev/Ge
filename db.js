@@ -32,6 +32,17 @@ async function initDB() {
   // 兼容旧数据库：尝试添加缺失字段
   try { db.run(`ALTER TABLE users ADD COLUMN real_name TEXT DEFAULT NULL`); } catch(e) {}
   try { db.run(`ALTER TABLE users ADD COLUMN student_id TEXT UNIQUE DEFAULT NULL`); } catch(e) {}
+  // 强制添加 exp 列（不静默失败）
+  try {
+    db.run(`ALTER TABLE users ADD COLUMN exp INTEGER DEFAULT 0`);
+    console.log('[db.js] exp 列添加成功');
+  } catch(e) {
+    if (e.message.includes('duplicate column')) {
+      console.log('[db.js] exp 列已存在');
+    } else {
+      console.error('[db.js] 添加 exp 列失败:', e.message);
+    }
+  }
 
   db.run(`CREATE TABLE IF NOT EXISTS classes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -203,6 +214,51 @@ async function initDB() {
   // 兼容旧数据库：尝试添加缺失字段
   try { db.run(`ALTER TABLE match3_words ADD COLUMN book TEXT DEFAULT '必修一'`); } catch(e) {}
   try { db.run(`ALTER TABLE match3_words ADD COLUMN unit INTEGER DEFAULT 1`); } catch(e) {}
+
+  // ========== 消消乐排行榜记录表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS match3_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    book TEXT NOT NULL,
+    unit INTEGER NOT NULL,
+    best_time INTEGER NOT NULL,
+    best_score INTEGER DEFAULT 0,
+    played_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
+  // ========== 消消乐每日限制表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS match3_daily_limit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER UNIQUE NOT NULL,
+    date TEXT NOT NULL,
+    free_plays INTEGER DEFAULT 3,
+    paid_plays INTEGER DEFAULT 0,
+    last_play_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+  // ========== 战斗每日限制表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS battle_daily_limit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER UNIQUE NOT NULL,
+    date TEXT NOT NULL,
+    free_battles INTEGER DEFAULT 3,
+    paid_battles INTEGER DEFAULT 0,
+    last_battle_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+  // ========== 经验获取记录表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS exp_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    exp_change INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    source_id INTEGER,
+    description TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  )`);
+  try { db.run(`ALTER TABLE exp_logs ADD COLUMN description TEXT`); } catch(e) {}
 
   saveDB();
   return db;
