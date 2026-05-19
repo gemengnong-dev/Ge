@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>选择书本 - 单词连连看</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .book-card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+      text-align: center;
+    }
+    .book-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+    .book-card.special {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+    .book-card.special:hover {
+      box-shadow: 0 15px 40px rgba(245,87,108,0.4);
+    }
+    .book-icon { font-size: 42px; margin-bottom: 10px; }
+    .book-title { font-size: 20px; font-weight: bold; margin-bottom: 8px; }
+    .book-desc { font-size: 13px; opacity: 0.8; }
+    .word-count { font-size: 14px; margin-top: 8px; opacity: 0.9; }
+    .total-badge {
+      background: rgba(255,255,255,0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: inline-block;
+    }
+    .back-link {
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .back-link:hover { color: white; }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width: 700px;">
+    <h2 class="text-center text-white mb-2">📚 单词连连看</h2>
+    <p class="text-center text-white-50 mb-4">选择你要挑战的单词范围</p>
+    <div class="row" id="book-list"></div>
+    <div class="text-center mt-4">
+      <a href="student.html" class="back-link">← 返回主页</a>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) { alert('请先登录'); window.location.href = '/login.html'; }
+
+    async function loadBooks() {
+      try {
+        const res = await fetch('/api/match3/books', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('加载失败');
+        const books = await res.json();
+        displayBooks(books);
+      } catch (e) {
+        console.error('加载书本失败:', e);
+        displayDefaultBooks();
+      }
+    }
+
+    function displayDefaultBooks() {
+      displayBooks([
+        { book: '必修一', word_count: 0 },
+        { book: '必修二', word_count: 0 },
+        { book: '必修三', word_count: 0 },
+        { book: '选必修一', word_count: 0 },
+        { book: '选必修二', word_count: 0 },
+        { book: '选必修三', word_count: 0 },
+        { book: '选必修四', word_count: 0 }
+      ]);
+    }
+
+    function displayBooks(books) {
+      const list = document.getElementById('book-list');
+      list.innerHTML = '';
+
+      // "全部单词" 卡片
+      const totalWords = books.reduce((s, b) => s + (b.word_count || 0), 0);
+      list.innerHTML += '<div class="col-12 mb-3"><div class="book-card special" onclick="startRandom()">' +
+        '<div class="book-icon">🎲</div>' +
+        '<div class="book-title">随机混合</div>' +
+        '<div class="book-desc">从全部词库随机抽取，最刺激的挑战！</div>' +
+        '<div class="total-badge">共 ' + totalWords + ' 个单词</div>' +
+        '</div></div>';
+
+      // 各书卡片
+      const icons = { '必修一':'📘','必修二':'📗','必修三':'📙','选必修一':'📕','选必修二':'📓','选必修三':'📔','选必修四':'📒' };
+      books.forEach(b => {
+        const name = b.book || b.name;
+        const count = b.word_count || 0;
+        const icon = icons[name] || '📚';
+        list.innerHTML += '<div class="col-md-6 mb-3"><div class="book-card" onclick="selectBook(\'' + name + '\')">' +
+          '<div class="book-icon">' + icon + '</div>' +
+          '<div class="book-title">' + name + '</div>' +
+          '<div class="word-count">' + count + ' 个单词</div>' +
+          '</div></div>';
+      });
+    }
+
+    function startRandom() {
+      window.location.href = 'student-match3.html?book=全部单词&unit=all';
+    }
+
+    function selectBook(bookId) {
+      window.location.href = 'student-match3-units.html?book=' + encodeURIComponent(bookId);
+    }
+
+    loadBooks();
+  </script>
+</body>
+</html>

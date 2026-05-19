@@ -127,6 +127,38 @@ async function initDB() {
     FOREIGN KEY (defender_student_id) REFERENCES users(id)
   )`);
 
+  // ========== 作业系统表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS homework (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id INTEGER NOT NULL,
+    class_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    question_type TEXT CHECK(question_type IN ('choice','judgment','fillblank','shortanswer','essay')) NOT NULL,
+    question_text TEXT NOT NULL,
+    options TEXT,
+    correct_answer TEXT,
+    explanation TEXT,
+    max_score INTEGER DEFAULT 100,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (teacher_id) REFERENCES users(id),
+    FOREIGN KEY (class_id) REFERENCES classes(id)
+  )`);
+
+  db.run(`CREATE TABLE IF NOT EXISTS homework_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    homework_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    answer_text TEXT,
+    answer_image_path TEXT,
+    ocr_result TEXT,
+    score INTEGER,
+    feedback TEXT,
+    graded_by TEXT CHECK(graded_by IN ('auto','teacher','llm')),
+    submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (homework_id) REFERENCES homework(id),
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+
   // ========== 勤学点发放记录表 ==========
   db.run(`CREATE TABLE IF NOT EXISTS diligence_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -138,6 +170,39 @@ async function initDB() {
     FOREIGN KEY (student_id) REFERENCES users(id),
     FOREIGN KEY (teacher_id) REFERENCES users(id)
   )`);
+
+  // ========== 消消乐游戏记录表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS match3_games (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player1_id INTEGER NOT NULL,
+    player2_id INTEGER,
+    winner_id INTEGER,
+    player1_score INTEGER DEFAULT 0,
+    player2_score INTEGER DEFAULT 0,
+    game_mode TEXT CHECK(game_mode IN ('practice','pk')) NOT NULL,
+    duration INTEGER DEFAULT 60,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (player1_id) REFERENCES users(id),
+    FOREIGN KEY (player2_id) REFERENCES users(id),
+    FOREIGN KEY (winner_id) REFERENCES users(id)
+  )`);
+
+  // ========== 消消乐单词库表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS match3_words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    word TEXT UNIQUE NOT NULL,
+    translation TEXT,
+    difficulty INTEGER DEFAULT 1,
+    book TEXT DEFAULT '必修一',
+    unit INTEGER DEFAULT 1,
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id)
+  )`);
+  
+  // 兼容旧数据库：尝试添加缺失字段
+  try { db.run(`ALTER TABLE match3_words ADD COLUMN book TEXT DEFAULT '必修一'`); } catch(e) {}
+  try { db.run(`ALTER TABLE match3_words ADD COLUMN unit INTEGER DEFAULT 1`); } catch(e) {}
 
   saveDB();
   return db;

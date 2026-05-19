@@ -25,7 +25,37 @@
       还没有账号？<a href="/register.html">注册</a>
       &nbsp;|&nbsp;
       <a href="#" onclick="showResetModal()">忘记密码？</a>
+      &nbsp;|&nbsp;
+      <a href="#" onclick="showAdminModal()" style="color:#dc3545;">管理员</a>
     </p>
+  </div>
+
+  <!-- 管理员清空数据弹窗 -->
+  <div class="modal fade" id="adminModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="background:#1e1e3e;color:#e8e8e8;border:1px solid rgba(220,53,69,0.3);border-radius:14px;">
+        <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);">
+          <h5 style="margin:0;font-weight:700;color:#dc3545;">🗑️ 管理员数据清空</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="padding:20px;">
+          <div class="alert alert-warning" style="font-size:0.85rem;margin-bottom:15px;">
+            ⚠️ 此操作将清空所有注册用户、班级、宠物等数据，<strong>不可恢复</strong>！
+          </div>
+          <div class="mb-3">
+            <label style="font-size:0.9rem;color:#aaa;">管理员密码</label>
+            <input type="password" class="form-control" id="adminPassword"
+                   style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#e8e8e8;border-radius:8px;padding:9px 12px;"
+                   placeholder="请输入管理员密码">
+          </div>
+          <div id="adminMsg" style="font-size:0.85rem;margin-top:8px;"></div>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);">
+          <button class="btn btn-secondary" data-bs-dismiss="modal" style="background:rgba(255,255,255,0.1);border:none;">取消</button>
+          <button class="btn btn-danger" onclick="doAdminReset()" style="background:#dc3545;border:none;">确认清空所有数据</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 密码重置弹窗 -->
@@ -92,6 +122,33 @@
       document.getElementById('resetVerify').value = '';
       document.getElementById('resetMsg').textContent = '';
       new bootstrap.Modal(document.getElementById('resetModal')).show();
+    }
+
+    function showAdminModal() {
+      document.getElementById('adminPassword').value = '';
+      document.getElementById('adminMsg').textContent = '';
+      new bootstrap.Modal(document.getElementById('adminModal')).show();
+    }
+
+    async function doAdminReset() {
+      const adminPassword = document.getElementById('adminPassword').value;
+      const msgEl = document.getElementById('adminMsg');
+      if (!adminPassword) { msgEl.style.color='#ef4444'; msgEl.textContent='请输入管理员密码'; return; }
+      if (!confirm('确定要清空所有数据吗？此操作不可恢复！')) return;
+
+      const res = await fetch('/api/admin/reset-database', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminPassword })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msgEl.style.color = '#4ade80';
+        msgEl.innerHTML = '✅ ' + data.message + '<br><small>已清空: ' + data.cleared.join(', ') + '</small>';
+      } else {
+        msgEl.style.color = '#ef4444';
+        msgEl.textContent = '❌ ' + (data.error || '清空失败');
+      }
     }
 
     async function doReset() {

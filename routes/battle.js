@@ -22,7 +22,7 @@ router.get('/opponents/:classId', (req, res) => {
   res.json(opponents);
 });
 
-// 发起战斗 (异步)
+// 发起战斗 (异步) - 随机技能释放
 router.post('/fight', (req, res) => {
   const { defenderId, classId } = req.body;
   if (!defenderId) return res.status(400).json({ error: '请选择对手' });
@@ -33,22 +33,29 @@ router.post('/fight', (req, res) => {
   const defenderPet = get('SELECT * FROM pets WHERE student_id=? AND is_hatched=1', [defenderId]);
   if (!defenderPet) return res.status(400).json({ error: '对手没有可战斗的宠物' });
 
+  // 获取已拥有的所有技能（无需装配，随机释放）
+  const getOwnedSkills = (studentId) => {
+    const rows = all('SELECT skill_code FROM skill_inventory WHERE student_id=?', [studentId]);
+    return rows.map(r => SKILLS[r.skill_code]).filter(Boolean);
+  };
+
   // 构建战斗单位
-  const buildUnit = (pet) => {
+  const buildUnit = (pet, studentId) => {
     const stats = calcStats(pet.hp_base, pet.atk_base, pet.def_base, pet.spd_base, pet.level);
-    const skills = [pet.skill_slot_1, pet.skill_slot_2, pet.skill_slot_3, pet.skill_slot_4].filter(Boolean).map(code => SKILLS[code]);
+    const skills = getOwnedSkills(studentId); // 随机释放所有已拥有技能
     return {
       ...pet, stats, skills,
+      studentId,
       currentHp: stats.hp,
       maxHp: stats.hp,
       bonusAtk: 0, bonusDef: 0, bonusSpd: 0,
       silenceTurns: 0, invincibleTurns: 0, sleepCheck: false,
-      skillIndex: 0, critCount: 0, usedSkills: [],
+      critCount: 0, usedSkills: [],
     };
   };
 
-  const attacker = buildUnit(attackerPet);
-  const defender = buildUnit(defenderPet);
+  const attacker = buildUnit(attackerPet, req.user.id);
+  const defender = buildUnit(defenderPet, defenderId);
   const log = [];
   const maxRounds = 20;
 
@@ -141,10 +148,11 @@ function executeTurn(actor, target, round, log, hasElementBoost) {
   let damage;
   let skillUsed = null;
 
-  // 尝试使用技能
+  // 尝试使用技能（随机从已拥有技能中选择）
   if (actor.silenceTurns <= 0 && actor.skills.length > 0) {
-    const skill = actor.skills[actor.skillIndex % actor.skills.length];
-    actor.skillIndex++;
+    // 随机选择一个已拥有的技能
+    const skill = actor.skills[Math.floor(Math.random() * actor.skills.length)];
+    skillUsed = skill;
 
     // 应用技能效果
     let hitDamage = true;

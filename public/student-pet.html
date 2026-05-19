@@ -116,6 +116,20 @@
     .bg-SR { background: rgba(167,139,250,0.15); border-color: rgba(167,139,250,0.3); }
     .bg-SSR { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.3); }
     .bg-UR { background: rgba(248,113,113,0.15); border-color: rgba(248,113,113,0.3); }
+    :root {
+      --rarity-N: #9ca3af;
+      --rarity-R: #60a5fa;
+      --rarity-SR: #a78bfa;
+      --rarity-SSR: #fbbf24;
+      --rarity-UR: #f87171;
+    }
+    .skill-icon-box {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .skill-icon-box:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 16px rgba(108,92,231,0.3);
+    }
 
     /* 对手列表 */
     .opponent-row {
@@ -179,7 +193,10 @@
 <div class="topbar">
   <div class="topbar-inner">
     <a href="/student-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回</a>
-    <span class="dp-badge" id="dpDisplay">勤学点: --</span>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="/student-match3.html" class="btn-logout-sm" style="text-decoration:none;"><i class="bi bi-controller"></i> 消消乐</a>
+      <span class="dp-badge" id="dpDisplay">勤学点: --</span>
+    </div>
     <button class="btn-logout-sm" onclick="logout()">退出</button>
   </div>
 </div>
@@ -196,6 +213,19 @@
 const token = localStorage.getItem('token');
 let currentPet = null;
 let classId = localStorage.getItem('currentClassId');
+
+// 技能类型对应的 emoji
+function getSkillEmoji(type) {
+  const map = {
+    'attack': '⚔️',
+    'defense': '🛡️',
+    'buff': '✨',
+    'control': '🔇',
+    'heal': '💚',
+    'debuff': '💀'
+  };
+  return map[type] || '⚡';
+}
 
 // 未登录检测
 if (!token) {
@@ -287,13 +317,21 @@ function renderPetPanel(pet) {
   const rc = 'r-' + pet.rarity;
   const imgSrc = petImg(pet.element, pet.rarity);
 
-  const skillsHtml = pet.skills.map((code, i) => {
-    if (!code) return `<span class="skill-tag bg-secondary">槽${i+1}: 空</span>`;
+  // 获取已拥有技能并渲染为图标展示
+  const skillsHtml = (pet.skills && pet.skills.length > 0) ? pet.skills.map((code) => {
+    if (!code) return '';
     const sd = SKILL_MAP[code];
-    const bc = sd ? 'bg-' + sd.rarity : 'bg-secondary';
-    const cc = sd ? 'r-' + sd.rarity : '';
-    return `<span class="skill-tag ${bc} ${cc}">槽${i+1}: ${sd ? sd.name : code}</span>`;
-  }).join('');
+    if (!sd) return '';
+    const cc = sd.rarity || 'N';
+    const imgSrc = '/images/skills/' + code + '.png';
+    return `<div class="skill-icon-box" title="${sd.name}\n${sd.desc}" style="display:inline-block;width:64px;height:64px;margin:4px;border-radius:12px;background:rgba(0,0,0,0.3);border:2px solid var(--rarity-${cc});position:relative;overflow:hidden;">`
+      + `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+      + `<div style="width:100%;height:100%;display:none;align-items:center;justify-content:center;font-size:1.5rem;background:linear-gradient(135deg,var(--rarity-${cc}),rgba(0,0,0,0.5));">${getSkillEmoji(sd.type)}</div>`
+      + `<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.7);color:var(--rarity-${cc});font-size:0.7rem;padding:2px 4px;text-align:center;font-weight:700;">${cc}</div>`
+      + `</div>`;
+  }).join('') : '';
+
+  const totalSkills = pet.skills ? pet.skills.filter(Boolean).length : 0;
 
   const evoInfo = getEvoInfo(pet);
 
@@ -304,6 +342,7 @@ function renderPetPanel(pet) {
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-skills"><i class="bi bi-grid"></i> 技能背包</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-gacha"><i class="bi bi-magic"></i> 抽卡</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-battle"><i class="bi bi-sword"></i> 战斗</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-battle-history"><i class="bi bi-clock-history"></i> 战斗记录</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-wiki"><i class="bi bi-book"></i> 百科</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-diligence-log"><i class="bi bi-gift"></i> 勤学点记录</a></li>
   </ul>
@@ -345,10 +384,11 @@ function renderPetPanel(pet) {
           ${statBar('🛡️ DEF', s.def, 500, '#3b82f6')}
           ${statBar('💨 SPD', s.spd, 400, '#22c55e')}
         </div>
-        <!-- 装配技能 -->
+        <!-- 已拥有技能展示 -->
         <div class="card-glass" style="margin-bottom:14px;">
-          <div class="card-header-modern"><i class="bi bi-lightning"></i> 装配技能 (${pet.skills.filter(Boolean).length}/4)</div>
-          <div>${skillsHtml || '<span style="color:#666;font-size:0.9rem;">暂无技能,去抽卡吧!</span>'}</div>
+          <div class="card-header-modern"><i class="bi bi-lightning"></i> 已拥有技能 (${totalSkills} 种)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">${skillsHtml || '<span style="color:#666;font-size:0.9rem;">暂无技能，去抽卡吧！</span>'}</div>
+          <p style="color:#888;font-size:0.78rem;margin-top:8px;">💡 战斗时将从这些技能中随机释放</p>
         </div>
         <!-- 进化按钮 -->
         <div>${evoInfo ? '<button class="btn-evo" onclick="evolve()">' + evoInfo + '</button>' : '<div class="card-glass" style="text-align:center;color:#4ade80;font-weight:600;"><i class="bi bi-trophy"></i> 已达最高进化形态!</div>'}</div>
@@ -393,7 +433,15 @@ function renderPetPanel(pet) {
     </div>
   </div>
 
-  <!-- TAB 5: 百科 -->
+  <!-- TAB 5: 战斗记录 -->
+  <div class="tab-pane fade" id="tab-battle-history">
+    <div class="card-glass">
+      <div class="card-header-modern"><i class="bi bi-clock-history"></i> 我的战斗记录</div>
+      <div id="battleHistory" style="font-size:0.9rem;">加载中...</div>
+    </div>
+  </div>
+
+  <!-- TAB 6: 百科 -->
   <div class="tab-pane fade" id="tab-wiki">
     <div class="card-glass mb-3">
       <div class="card-header-modern"><i class="bi bi-triangle"></i> 属性克制关系</div>
@@ -422,7 +470,7 @@ function renderPetPanel(pet) {
     </div>
   </div>
 
-  <!-- TAB 6: 勤学点记录 -->
+  <!-- TAB 7: 勤学点记录 -->
   <div class="tab-pane fade" id="tab-diligence-log">
     <div class="card-glass">
       <div class="card-header-modern"><i class="bi bi-gift"></i> 勤学点获得记录</div>
@@ -476,7 +524,7 @@ async function doGacha(count) {
 
 function showGachaModal(results) {
   if (!results || !results.length) return;
-  
+
   let itemsHtml = '';
   if (results.length === 1) {
     const r = results[0];
@@ -597,7 +645,7 @@ async function fight(defenderId) {
           ${res.winner==='attacker'?'🏆 胜利!':res.winner==='defender'?'😢 失败...':'🤝 平局'}
         </h4>
       </div>
-      <pre class="battle-log-pre">${res.log}</pre>
+      <pre class="battle-log-pre" style="white-space:pre-wrap;font-size:0.85rem;line-height:1.6;">${res.log}</pre>
     </div>
   </div></div>`;
   const titleEl = m.querySelector('#battle-result-title');
@@ -661,8 +709,6 @@ function getEvoInfo(pet) {
   const ok = pet.level >= e.lv && pet.diligence_points >= e.c;
   return ok ? `⏫ 进化 ${pet.rarity} → ${e.n} ✅` : `⏫ 进化 ${pet.rarity} → ${e.n}(需Lv.${e.lv} + ${e.c}勤学点)`;
 }
-
-// 客户端技能映射
 // 宠物图片映射: element_rarity -> filename
 const PET_IMG_MAP = {
   etymo_N: 'alphabet_bot', etymo_R: 'prefix_hound', etymo_SR: 'suffix_golem',
@@ -698,65 +744,108 @@ const SKILL_MAP = {
 };
 
 async function loadDiligenceLog() {
-  const log = await api('/api/pet/my-diligence-log');
-  const el = document.getElementById('diligenceLog');
-  if (!log || !log.length) {
-    el.innerHTML = '<p style="color:#666;">暂无勤学点获得记录</p>';
-    return;
-  }
-  el.innerHTML = log.map(l => `
-    <div style="padding:8px 0;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <span style="color:#a78bfa;">+${l.points}</span> 勤学点
-        <span style="color:#666;font-size:0.82rem;margin-left:8px;">${l.reason||'班级奖励'}</span>
-      </div>
-      <div style="color:#555;font-size:0.78rem;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
-    </div>
-  `).join('');
-}
-
-// 勤学点记录标签页加载
-function setupDiligenceTab() {
-  const diligenceTab = document.querySelector('a[href="#tab-diligence-log"]');
-  if (diligenceTab) {
-    diligenceTab.addEventListener('shown.bs.tab', function() { loadDiligenceLog(); });
-    // 如果当前就在这个tab，立即加载
-    if (diligenceTab.classList.contains('active')) loadDiligenceLog();
-  }
-}
-
-async function loadDiligenceLog() {
   const el = document.getElementById('diligenceLog');
   if (!el) return;
   el.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">加载中...</div>';
-  const log = await api('/api/pet/my-diligence-log');
-  if (!log) { el.innerHTML = '<p style="color:#666;">加载失败</p>'; return; }
-  if (!log.length) {
-    el.innerHTML = `<div style="text-align:center;padding:30px;color:#666;">
-      <div style="font-size:2.5rem;margin-bottom:10px;">📋</div>
-      <div>暂无勤学点获得记录</div>
-      <div style="font-size:0.82rem;margin-top:6px;">老师发放勤学点后会在这里显示</div>
-    </div>`;
-    return;
+  try {
+    const log = await api('/api/pet/my-diligence-log');
+    if (!log) { el.innerHTML = '<p style="color:#666;">加载失败，请检查登录状态</p>'; return; }
+    if (!log.length) {
+      el.innerHTML = `<div style="text-align:center;padding:30px;color:#666;">
+        <div style="font-size:2.5rem;margin-bottom:10px;">📋</div>
+        <div>暂无勤学点获得记录</div>
+        <div style="font-size:0.82rem;margin-top:6px;">老师发放勤学点后会在这里显示</div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = log.map(l => `
+      <div style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center;border-radius:8px;">
+        <div>
+          <span style="color:#4ade80;font-weight:700;">+${l.points}</span> 勤学点
+          <span style="color:#888;font-size:0.82rem;margin-left:8px;">${l.reason||'班级奖励'}</span>
+        </div>
+        <div style="color:#555;font-size:0.78rem;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = '<p style="color:#f87171;">加载失败: ' + e.message + '</p>';
   }
-  el.innerHTML = log.map(l => `
-    <div style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center;border-radius:8px;">
-      <div>
-        <span style="color:#f39c12;font-weight:700;font-size:1.05rem;">+${l.points}</span>
-        <span style="color:#aaa;font-size:0.85rem;"> 勤学点</span>
-        <span style="color:#888;font-size:0.82rem;display:block;margin-top:2px;">📝 ${l.reason || '班级奖励'}</span>
-        <span style="color:#555;font-size:0.76rem;">来自: ${l.teacher_name || '教师'}</span>
-      </div>
-      <div style="text-align:right;flex-shrink:0;">
-        <div style="color:#555;font-size:0.78rem;white-space:nowrap;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
-      </div>
-    </div>`).join('');
 }
 
-// 在 renderPetPanel 最后调用
-if (typeof setupDiligenceTab === 'function') setupDiligenceTab();
+// 加载战斗记录
+async function loadBattleHistory() {
+  const el = document.getElementById('battleHistory');
+  if (!el) return;
+  el.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">加载中...</div>';
+  try {
+    const battles = await api('/api/pet/my-battles');
+    if (!battles) { el.innerHTML = '<p style="color:#666;">加载失败</p>'; return; }
+    if (!battles.length) {
+      el.innerHTML = `<div style="text-align:center;padding:30px;color:#666;">
+        <div style="font-size:2.5rem;margin-bottom:10px;">⚔️</div>
+        <div>暂无战斗记录</div>
+        <div style="font-size:0.82rem;margin-top:6px;">去挑战同学吧！</div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = battles.map(b => {
+      const isAttacker = b.attacker_student_id === currentPet.student_id;
+      const isWinner = b.winner_id === currentPet.student_id;
+      const resultColor = isWinner ? '#4ade80' : b.winner_id ? '#f87171' : '#fbbf24';
+      const resultText = isWinner ? '🏆 胜利' : b.winner_id ? '😢 失败' : '🤝 平局';
+      const opponent = isAttacker ? b.defender_name : b.attacker_name;
+      return `<div style="padding:12px;margin-bottom:8px;background:rgba(255,255,255,0.03);border-radius:10px;border-left:4px solid ${resultColor};">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <span style="color:${resultColor};font-weight:700;">${resultText}</span>
+            <span style="color:#888;margin-left:8px;">VS ${opponent}</span>
+          </div>
+          <div style="color:#555;font-size:0.78rem;">${new Date(b.created_at).toLocaleString('zh-CN')}</div>
+        </div>
+        <button onclick="showBattleLog(${b.id})" style="margin-top:8px;padding:4px 12px;border:1px solid rgba(108,92,231,0.3);background:rgba(108,92,231,0.1);color:#a78bfa;border-radius:6px;font-size:0.78rem;cursor:pointer;">查看详情</button>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<p style="color:#f87171;">加载失败: ' + e.message + '</p>';
+  }
+}
+
+// 显示战斗日志详情
+async function showBattleLog(battleId) {
+  const res = await api('/api/pet/my-battles');
+  const battle = res?.find(b => b.id === battleId);
+  if (!battle) { toast('战斗记录不存在'); return; }
+  
+  const m = document.createElement('div');
+  m.className = 'modal fade';
+  m.innerHTML = `<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content-dark">
+    <div class="modal-header" style="border-bottom-color:rgba(255,255,255,0.08);padding:14px 20px;">
+      <h5 style="margin:0;"><i class="bi bi-sword"></i> 战斗回放</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body" style="padding:20px;">
+      <pre class="battle-log-pre">${battle.battle_log || '无战斗日志'}</pre>
+    </div>
+  </div></div>`;
+  document.body.appendChild(m);
+  new bootstrap.Modal(m).show();
+  m.addEventListener('hidden.bs.modal', () => m.remove());
+}
+
+// 标签页切换时加载
+function setupTabLoaders() {
+  document.querySelectorAll('a[data-bs-toggle="tab"]').forEach(tab => {
+    tab.addEventListener('shown.bs.tab', function() {
+      const href = this.getAttribute('href');
+      if (href === '#tab-diligence-log') loadDiligenceLog();
+      if (href === '#tab-battle-history') loadBattleHistory();
+      if (href === '#tab-battle') loadBattleList();
+      if (href === '#tab-skills') loadSkills();
+    });
+  });
+}
 
 loadPet();
+if (typeof setupTabLoaders === 'function') setupTabLoaders();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>

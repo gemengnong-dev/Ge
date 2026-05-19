@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业管理 - 班级管理系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <style>
+    body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); color: #e0e0e0; min-height: 100vh; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; }
+    .navbar { background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); }
+    .homework-item { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .homework-item:last-child { border-bottom: none; }
+    .btn-create { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/teacher-gm.html"><i class="bi bi-arrow-left"></i> 返回GM端</a>
+      <div class="d-flex align-items-center">
+        <span class="me-3" id="user-info"></span>
+        <button class="btn btn-outline-light btn-sm" onclick="logout()">退出</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-header" style="background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 发布新作业</h5>
+          </div>
+          <div class="card-body">
+            <form id="create-form">
+              <div class="mb-3">
+                <label class="form-label">班级</label>
+                <select class="form-control bg-dark text-white" id="class-id" required>
+                  <option value="">请选择班级</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">题型</label>
+                <select class="form-control bg-dark text-white" id="question-type" onchange="toggleOptions()" required>
+                  <option value="choice">选择题</option>
+                  <option value="judgment">判断题</option>
+                  <option value="fillblank">填空题</option>
+                  <option value="shortanswer">简答题</option>
+                  <option value="essay">作文题</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">题目</label>
+                <textarea class="form-control bg-dark text-white" id="question-text" rows="3" required></textarea>
+              </div>
+              <div class="mb-3" id="options-container">
+                <label class="form-label">选项（选择题填写，一行一个）</label>
+                <textarea class="form-control bg-dark text-white" id="options" rows="4" placeholder="A. 选项1&#10;B. 选项2&#10;C. 选项3"></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">正确答案</label>
+                <input type="text" class="form-control bg-dark text-white" id="correct-answer" required placeholder="A 或 正确 或 答案">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">解析（可选）</label>
+                <textarea class="form-control bg-dark text-white" id="explanation" rows="2"></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">满分分值</label>
+                <input type="number" class="form-control bg-dark text-white" id="max-score" value="100" min="1" max="1000">
+              </div>
+              <button type="submit" class="btn btn-create text-white w-100">发布作业</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header" style="background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1);">
+            <h5 class="mb-0"><i class="bi bi-list-task"></i> 作业列表</h5>
+          </div>
+          <div class="card-body" id="homework-list">
+            <p class="text-muted">加载中...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login.html';
+
+    function api(path, opts = {}) {
+      return fetch(path, {
+        ...opts,
+        headers: { 'Authorization': 'Bearer ' + token, ...(opts.headers || {}) }
+      }).then(r => r.json()).catch(() => null);
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = '/login.html';
+    }
+
+    function toggleOptions() {
+      const type = document.getElementById('question-type').value;
+      const container = document.getElementById('options-container');
+      container.style.display = type === 'choice' ? 'block' : 'none';
+    }
+
+    async function init() {
+      const user = await api('/api/auth/me');
+      if (!user) return logout();
+      document.getElementById('user-info').innerText = `👤 ${user.username}`;
+
+      // 加载班级列表
+      const classes = await api('/api/teacher/classes');
+      if (classes) {
+        const select = document.getElementById('class-id');
+        classes.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.innerText = c.name;
+          select.appendChild(opt);
+        });
+      }
+
+      loadHomework();
+    }
+
+    async function loadHomework() {
+      const data = await api('/api/homework/list');
+      if (!data) return;
+
+      const container = document.getElementById('homework-list');
+      if (data.length === 0) {
+        container.innerHTML = '<p class="text-muted">暂无作业，请发布新作业</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(hw => `
+        <div class="homework-item">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <h6>${hw.title} <span class="badge bg-info">${hw.question_type}</span></h6>
+              <p class="mb-1 text-muted">${hw.question_text}</p>
+              <small class="text-muted">班级：${hw.class_name} | 提交数：${hw.submission_count} | 满分：${hw.max_score}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-light" onclick="viewSubmissions(${hw.id})">查看提交</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 发布作业
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const questionType = document.getElementById('question-type').value;
+      let options = null;
+      if (questionType === 'choice') {
+        const optionsText = document.getElementById('options').value.trim();
+        options = optionsText.split('\n').filter(l => l.trim());
+      }
+
+      const result = await api('/api/homework/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classId: document.getElementById('class-id').value,
+          title: document.getElementById('question-text').value.substring(0, 30) + '...',
+          questionType,
+          questionText: document.getElementById('question-text').value,
+          options: options ? JSON.stringify(options) : null,
+          correctAnswer: document.getElementById('correct-answer').value,
+          explanation: document.getElementById('explanation').value,
+          maxScore: parseInt(document.getElementById('max-score').value)
+        })
+      });
+
+      if (result && result.success) {
+        alert('发布成功！');
+        document.getElementById('create-form').reset();
+        loadHomework();
+      } else {
+        alert('发布失败：' + (result?.error || '未知错误'));
+      }
+    });
+
+    // 查看提交记录
+    async function viewSubmissions(homeworkId) {
+      const data = await api(`/api/homework/submissions/${homeworkId}`);
+      if (!data) return;
+
+      let message = `提交记录（${data.length}条）:\n\n`;
+      data.forEach(sub => {
+        message += `${sub.real_name || sub.username}: ${sub.score !== null ? sub.score + '分' : '等待批改'}\n`;
+        if (sub.feedback) message += `  反馈：${sub.feedback}\n`;
+      });
+      alert(message);
+    }
+
+    toggleOptions();
+    init();
+  </script>
+</body>
+</html>

@@ -19,10 +19,11 @@ router.get('/my-pet', (req, res) => {
   // 计算属性
   if (pet.is_hatched && pet.species) {
     const stats = calcStats(pet.hp_base, pet.atk_base, pet.def_base, pet.spd_base, pet.level);
-    const skills = [pet.skill_slot_1, pet.skill_slot_2, pet.skill_slot_3, pet.skill_slot_4].filter(Boolean);
+    // 从技能背包获取所有已拥有技能（不再使用技能槽）
+    const ownedSkills = all('SELECT skill_code FROM skill_inventory WHERE student_id=? AND count>0', [req.user.id]).map(r => r.skill_code);
     pet.currentStats = stats;
-    pet.cp = calcCP(pet, skills);
-    pet.skills = skills;
+    pet.cp = calcCP(pet, ownedSkills);
+    pet.skills = ownedSkills; // 返回背包中所有技能
     pet.speciesInfo = SPECIES[pet.element]?.[pet.rarity];
     pet.elementInfo = SPECIES[pet.element];
   }
@@ -235,6 +236,29 @@ router.get('/my-diligence-log', (req, res) => {
   `, [req.user.id]);
   
   res.json(log);
+});
+
+// 获取我的战斗记录
+router.get('/my-battles', (req, res) => {
+  if (req.user.role !== 'student') return res.status(403).json({ error: '仅学生可查看' });
+  
+  const battles = all(`
+    SELECT b.*, 
+      u1.username as attacker_name,
+      u2.username as defender_name,
+      p1.species as attacker_species,
+      p2.species as defender_species
+    FROM battles b
+    JOIN users u1 ON u1.id = b.attacker_student_id
+    JOIN users u2 ON u2.id = b.defender_student_id
+    LEFT JOIN pets p1 ON p1.student_id = b.attacker_student_id
+    LEFT JOIN pets p2 ON p2.student_id = b.defender_student_id
+    WHERE b.attacker_student_id = ? OR b.defender_student_id = ?
+    ORDER BY b.created_at DESC
+    LIMIT 50
+  `, [req.user.id, req.user.id]);
+  
+  res.json(battles || []);
 });
 
 // 百科全书 - 获取所有技能

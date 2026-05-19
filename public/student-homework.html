@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业中心 - 班级管理系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); color: #e0e0e0; min-height: 100vh; }
+    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; }
+    .navbar { background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); }
+    .homework-item { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .homework-item:last-child { border-bottom: none; }
+    .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+    .ocr-status { font-size: 0.85rem; color: #4ade80; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#"><i class="bi bi-journal-text"></i> 作业中心</a>
+      <div class="d-flex align-items-center">
+        <span class="me-3" id="user-info"></span>
+        <button class="btn btn-outline-light btn-sm" onclick="logout()">退出</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button" role="tab">待完成作业</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="submitted-tab" data-bs-toggle="tab" data-bs-target="#submitted" type="button" role="tab">我的提交</button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="pending">
+        <div class="card">
+          <div class="card-body" id="pending-list">
+            <p class="text-muted">加载中...</p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-pane fade" id="submitted">
+        <div class="card">
+          <div class="card-body" id="submitted-list">
+            <p class="text-muted">加载中...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let token = localStorage.getItem('token');
+    let classId = null;
+
+    if (!token) {
+      window.location.href = '/login.html';
+    }
+
+    function api(path, opts = {}) {
+      return fetch(path, {
+        ...opts,
+        headers: { 'Authorization': 'Bearer ' + token, ...(opts.headers || {}) }
+      }).then(r => r.json()).catch(() => null);
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = '/login.html';
+    }
+
+    async function init() {
+      // 获取用户信息
+      const user = await api('/api/auth/me');
+      if (!user) return logout();
+      document.getElementById('user-info').innerText = `👤 ${user.username}`;
+
+      // 获取班级ID
+      const member = await api('/api/pet/my-pet');
+      if (member && member.class_id) {
+        classId = member.class_id;
+      }
+
+      loadPending();
+      loadSubmitted();
+    }
+
+    async function loadPending() {
+      const data = await api('/api/homework/pending');
+      if (!data) return;
+      
+      const container = document.getElementById('pending-list');
+      if (data.length === 0) {
+        container.innerHTML = '<p class="text-muted">暂无待完成作业 🎉</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(hw => `
+        <div class="homework-item">
+          <h6>${hw.title} ${hw.submitted ? '<span class="badge bg-success">已提交</span>' : '<span class="badge bg-warning">未完成</span>'}</h6>
+          <p class="mb-1 text-muted">${hw.question_text}</p>
+          ${hw.options ? `<div class="mb-2">${JSON.parse(hw.options).map((opt, i) => `<span class="badge bg-secondary me-1">${opt}</span>`).join('')}</div>` : ''}
+          <button class="btn btn-sm btn-submit text-white" onclick="showSubmitModal(${hw.id}, '${hw.question_type}', ${hw.submitted})" ${hw.submitted ? 'disabled' : ''}>
+            ${hw.submitted ? '已提交' : '开始答题'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function loadSubmitted() {
+      const data = await api('/api/homework/my-submissions');
+      if (!data) return;
+      
+      const container = document.getElementById('submitted-list');
+      if (data.length === 0) {
+        container.innerHTML = '<p class="text-muted">暂无提交记录</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(sub => `
+        <div class="homework-item">
+          <h6>${sub.title}</h6>
+          <p class="mb-1">你的答案：<span class="text-info">${sub.answer_text || '（图片）'}</span></p>
+          ${sub.score !== null ? `<p class="mb-1">得分：<span class="text-success">${sub.score}/${sub.max_score}</span></p>` : '<p class="text-warning">等待批改中...</p>'}
+          ${sub.feedback ? `<p class="text-muted small">${sub.feedback}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // 答题弹窗
+    let currentHomeworkId = null;
+    function showSubmitModal(homeworkId, questionType, submitted) {
+      if (submitted) {
+        alert('已提交过此作业');
+        return;
+      }
+      currentHomeworkId = homeworkId;
+      
+      const modal = document.createElement('div');
+      modal.className = 'modal fade';
+      modal.id = 'submitModal';
+      modal.innerHTML = `
+        <div class="modal-dialog">
+          <div class="modal-content" style="background: #1a1a2e; color: #e0e0e0;">
+            <div class="modal-header" style="border-bottom-color: rgba(255,255,255,0.08);">
+              <h5 class="modal-title">提交答案</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label">输入答案（或上传图片识别）</label>
+                <input type="text" class="form-control bg-dark text-white" id="answer-text" placeholder="直接输入答案，如 A、正确、123">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">或上传图片（自动识别）</label>
+                <input type="file" class="form-control bg-dark text-white" id="answer-image" accept="image/*" onchange="recognizeImage()">
+                <div id="ocr-status" class="ocr-status"></div>
+              </div>
+            </div>
+            <div class="modal-footer" style="border-top-color: rgba(255,255,255,0.08);">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+              <button type="button" class="btn btn-submit text-white" onclick="submitAnswer()">提交</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      new bootstrap.Modal(modal).show();
+      modal.addEventListener('hidden.bs.modal', () => modal.remove());
+    }
+
+    // Tesseract.js 识图
+    async function recognizeImage() {
+      const fileInput = document.getElementById('answer-image');
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById('ocr-status');
+      statusEl.innerText = '正在识别...';
+      
+      try {
+        const worker = await Tesseract.createWorker({
+          logger: m => {
+            if (m.status === 'recognizing') {
+              statusEl.innerText = `识别中... ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+
+        await worker.loadLanguage('eng');
+        await worker.initialize('eng');
+        
+        const { data: { text } } = await worker.recognize(file);
+        await worker.terminate();
+
+        // 提取答案（假设图片中只有 A/B/C/D 或 正确/错误）
+        const answer = text.trim().toUpperCase();
+        document.getElementById('answer-text').value = answer;
+        statusEl.innerText = `识别完成！结果：${answer}`;
+        statusEl.style.color = '#4ade80';
+      } catch (err) {
+        statusEl.innerText = '识别失败，请手动输入答案';
+        statusEl.style.color = '#f87171';
+        console.error(err);
+      }
+    }
+
+    // 提交答案
+    async function submitAnswer() {
+      const answerText = document.getElementById('answer-text').value.trim();
+      if (!answerText) {
+        alert('请输入或识别答案');
+        return;
+      }
+
+      const result = await api('/api/homework/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          homeworkId: currentHomeworkId,
+          answerText: answerText
+        })
+      });
+
+      if (result && result.success) {
+        alert(`提交成功！\n得分：${result.score}\n反馈：${result.feedback}`);
+        bootstrap.Modal.getInstance(document.getElementById('submitModal')).hide();
+        loadPending();
+        loadSubmitted();
+      } else {
+        alert('提交失败：' + (result?.error || '未知错误'));
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

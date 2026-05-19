@@ -7,6 +7,8 @@ const assignmentRoutes = require('./routes/assignment');
 const petRoutes = require('./routes/pet');
 const battleRoutes = require('./routes/battle');
 const gmRoutes = require('./routes/teacher-gm');
+const homeworkRoutes = require('./routes/homework');
+const match3Routes = require('./routes/match3');
 const authMiddleware = require('./middleware/auth');
 const { initDB } = require('./db');
 
@@ -23,6 +25,39 @@ app.use('/api/assignments', authMiddleware, assignmentRoutes);
 app.use('/api/pet', authMiddleware, petRoutes);
 app.use('/api/battle', authMiddleware, battleRoutes);
 app.use('/api/gm', authMiddleware, gmRoutes);
+app.use('/api/homework', authMiddleware, homeworkRoutes);
+app.use('/api/match3', authMiddleware, match3Routes);
+
+// 管理员清空数据接口（密码验证）
+app.post('/api/admin/reset-database', (req, res) => {
+  const { adminPassword } = req.body;
+  if (adminPassword !== '19961213') {
+    return res.status(403).json({ error: '管理员密码错误' });
+  }
+  
+  const { run } = require('./db');
+  try {
+    // 清空所有数据表（保留表结构）
+    run('DELETE FROM submission_files');
+    run('DELETE FROM submissions');
+    run('DELETE FROM assignments');
+    run('DELETE FROM diligence_log');
+    run('DELETE FROM battles');
+    run('DELETE FROM skill_inventory');
+    run('DELETE FROM pets');
+    run('DELETE FROM class_members');
+    run('DELETE FROM classes');
+    run('DELETE FROM users');
+    
+    res.json({ 
+      message: '数据库已清空',
+      cleared: ['users', 'classes', 'class_members', 'assignments', 'submissions', 
+                'submission_files', 'pets', 'skill_inventory', 'battles', 'diligence_log']
+    });
+  } catch (e) {
+    res.status(500).json({ error: '清空失败: ' + e.message });
+  }
+});
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
