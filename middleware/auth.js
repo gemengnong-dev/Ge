@@ -10,6 +10,7 @@ function authMiddleware(req, res, next) {
   try {
     const decoded = jwt.verify(token, SECRET);
     req.user = decoded;
+    if (!req.user.is_admin) req.user.is_admin = 0;
     next();
   } catch (e) {
     return res.status(403).json({ error: '登录过期，请重新登录' });

@@ -186,7 +186,7 @@ router.get('/daily-check', (req, res) => {
   
   let limit = get('SELECT * FROM match3_daily_limit WHERE student_id = ? AND date = ?', [userId, today]);
   if (!limit) {
-    run('INSERT INTO match3_daily_limit (student_id, date, free_plays) VALUES (?, ?, 3)', [userId, today]);
+    run('INSERT OR IGNORE INTO match3_daily_limit (student_id, date, free_plays) VALUES (?, ?, 3)', [userId, today]);
     limit = { free_plays: 3, paid_plays: 0 };
   }
   
@@ -211,21 +211,21 @@ router.post('/use-play', (req, res) => {
   
   let limit = get('SELECT * FROM match3_daily_limit WHERE student_id = ? AND date = ?', [userId, today]);
   if (!limit) {
-    run('INSERT INTO match3_daily_limit (student_id, date, free_plays) VALUES (?, ?, 3)', [userId, today]);
+    run('INSERT OR IGNORE INTO match3_daily_limit (student_id, date, free_plays) VALUES (?, ?, 3)', [userId, today]);
     limit = { free_plays: 3, paid_plays: 0 };
   }
   
   if (usePaid) {
     const pet = get('SELECT diligence_points FROM pets WHERE student_id = ?', [userId]);
-    if (!pet || pet.diligence_points < 1) {
-      return res.status(400).json({ error: '勤学点不足1点，无法付费挑战' });
+    if (!pet || pet.diligence_points < 10) {
+      return res.status(400).json({ error: '勤学点不足10点，无法付费挑战' });
     }
-    run('UPDATE pets SET diligence_points = diligence_points - 1 WHERE student_id = ?', [userId]);
+    run('UPDATE pets SET diligence_points = diligence_points - 10 WHERE student_id = ?', [userId]);
     run('UPDATE match3_daily_limit SET paid_plays = paid_plays + 1, last_play_at = CURRENT_TIMESTAMP WHERE student_id = ? AND date = ?', [userId, today]);
     res.json({ success: true, type: 'paid', remaining: limit.free_plays + limit.paid_plays });
   } else {
     if (limit.free_plays <= 0) {
-      return res.status(400).json({ error: '今日免费次数已用完，请付费挑战（消耗1勤学点）' });
+      return res.status(400).json({ error: '今日免费次数已用完，请付费挑战（消耗10勤学点）' });
     }
     run('UPDATE match3_daily_limit SET free_plays = free_plays - 1, last_play_at = CURRENT_TIMESTAMP WHERE student_id = ? AND date = ?', [userId, today]);
     res.json({ success: true, type: 'free', remaining: limit.free_plays - 1 + limit.paid_plays });

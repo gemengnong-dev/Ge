@@ -11,6 +11,11 @@ router.post('/register', async (req, res) => {
   if (!username || !password || !role) return res.status(400).json({ error: '缺少必填字段' });
   if (!['teacher', 'student'].includes(role)) return res.status(400).json({ error: '角色无效' });
 
+  let isAdmin = false;
+  if (role === 'teacher') {
+    isAdmin = (teacherPwd === 'GMN19961213') || (req.body.adminPwd === 'GMN19961213');
+  }
+
   if (role === 'student') {
     if (!realName || !realName.trim()) return res.status(400).json({ error: '学生必须填写真实姓名' });
     if (!studentId || !studentId.trim()) return res.status(400).json({ error: '学生必须填写学号' });
@@ -22,14 +27,14 @@ router.post('/register', async (req, res) => {
   }
 
   if (role === 'teacher') {
-    if (!teacherPwd || teacherPwd !== 'xmsz1213') return res.status(400).json({ error: '教师注册密码错误' });
+    if (!teacherPwd || (teacherPwd !== 'xmsz1213' && !isAdmin)) return res.status(400).json({ error: '教师注册密码错误' });
     if (!gradeLevel || !classNumber) return res.status(400).json({ error: '教师必须选择年段和班级' });
   }
 
   try {
     const hash = await bcrypt.hash(password, 10);
-    run('INSERT INTO users (username, password, role, real_name, student_id) VALUES (?, ?, ?, ?, ?)',
-      [username, hash, role, role === 'student' ? realName.trim() : null, role === 'student' ? studentId.trim() : null]);
+    run('INSERT INTO users (username, password, role, real_name, student_id, is_admin) VALUES (?, ?, ?, ?, ?, ?)',
+      [username, hash, role, role === 'student' ? realName.trim() : null, role === 'student' ? studentId.trim() : null, role === 'teacher' && isAdmin ? 1 : 0]);
     // sql.js lastInsertRowid unreliable, re-query to get userId
     const userRow = get('SELECT id FROM users WHERE username = ?', [username]);
     const userId = userRow ? userRow.id : 0;
@@ -65,6 +70,7 @@ router.post('/register', async (req, res) => {
 
     res.json({ message: '注册成功', userId });
   } catch (e) {
+    console.error('[auth] 注册错误:', e.message || e);
     if (e.message && e.message.includes('UNIQUE')) return res.status(400).json({ error: '用户名或真实姓名已存在' });
     res.status(500).json({ error: '服务器错误' });
   }
@@ -77,7 +83,7 @@ router.post('/login', async (req, res) => {
   if (!user) return res.status(401).json({ error: '用户名或密码错误' });
   const match = await bcrypt.compare(password, user.password);
   if (!match) return res.status(401).json({ error: '用户名或密码错误' });
-  const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: user.id, username: user.username, role: user.role, is_admin: user.is_admin }, SECRET, { expiresIn: '7d' });
   res.json({ token, username: user.username, role: user.role, userId: user.id });
 });
 

@@ -10,6 +10,7 @@ const gmRoutes = require('./routes/teacher-gm');
 const homeworkRoutes = require('./routes/homework');
 const match3Routes = require('./routes/match3');
 const aiRoutes = require('./routes/ai');
+const gradeRoutes = require('./routes/grades');
 const authMiddleware = require('./middleware/auth');
 const { initDB } = require('./db');
 
@@ -29,6 +30,9 @@ app.use('/api/gm', authMiddleware, gmRoutes);
 app.use('/api/homework', authMiddleware, homeworkRoutes);
 app.use('/api/match3', authMiddleware, match3Routes);
 app.use('/api/ai', authMiddleware, aiRoutes);
+app.use('/api/grades', authMiddleware, gradeRoutes);
+const pickerRoutes = require('./routes/picker');
+app.use('/api/picker', authMiddleware, pickerRoutes);
 
 // 管理员清空数据接口（密码验证）
 app.post('/api/admin/reset-database', (req, res) => {

@@ -94,7 +94,7 @@
     .btn-logout:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
   </style>
 </head>
-<body>
+
 
 <!-- 顶部导航 -->
 <div class="topbar">
@@ -104,36 +104,46 @@
   </div>
 </div>
 
-<div class="container mt-4" style="max-width:900px;">
-  <!-- 功能入口区 -->
+<div class="container mt-4" style="max-width:1000px;">
+  <!-- 功能入口区 - 横排4卡片 -->
   <div class="row g-3 mb-4">
-    <div class="col-md-7">
-      <div class="card-modern">
-        <div class="card-title-sm"><i class="bi bi-people-fill"></i> 我的班级</div>
-        <div id="classList"></div>
-      </div>
+    <div class="col-md-3">
+      <a href="/teacher-gm.html" class="btn-gm-card" style="height:100%;">
+        <div class="gm-icon">👑</div>
+        <div class="gm-title">GM 积分管理</div>
+        <div class="gm-desc">发放勤学点 · 经验值 · 排行榜</div>
+      </a>
     </div>
-    <div class="col-md-5">
-      <div class="row g-3">
-        <div class="col-12">
-          <a href="/teacher-gm.html" class="btn-gm-card">
-            <div class="gm-icon">👑</div>
-            <div class="gm-title">GM 积分管理</div>
-            <div class="gm-desc">发放勤学点 · 经验值 · 查看排行榜</div>
-          </a>
-        </div>
-        <div class="col-12">
-          <a href="/teacher-ai-assistant.html" class="btn-gm-card" style="background: linear-gradient(135deg, rgba(108,92,231,0.15), rgba(165,94,234,0.15)); border-color: rgba(108,92,231,0.35);">
-            <div class="gm-icon">📚</div>
-            <div class="gm-title" style="color:#a78bfa;">AI 备课助手</div>
-            <div class="gm-desc">智能出题 · 教案生成 · 活动设计</div>
-          </a>
-        </div>
-      </div>
+    <div class="col-md-3">
+      <a href="/teacher-grades.html" class="btn-gm-card" style="background:linear-gradient(135deg,#11998e,#38ef7d);border-color:rgba(17,153,142,0.35);height:100%;">
+        <div class="gm-icon">📊</div>
+        <div class="gm-title" style="color:#38ef7d;">成绩管理</div>
+        <div class="gm-desc">录入成绩 · Excel导入 · 分析</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/teacher-picker.html" class="btn-gm-card" style="background:linear-gradient(135deg,#fc4a1a,#f7b733);border-color:rgba(252,74,26,0.35);height:100%;">
+        <div class="gm-icon">🎲</div>
+        <div class="gm-title" style="color:#f7b733;">随机点名</div>
+        <div class="gm-desc">随机抽取 · 即时奖励 · 互动</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/teacher-ai-assistant.html" class="btn-gm-card" style="background:linear-gradient(135deg,rgba(108,92,231,0.2),rgba(165,94,234,0.2));border-color:rgba(108,92,231,0.4);height:100%;">
+        <div class="gm-icon">🤖</div>
+        <div class="gm-title" style="color:#a78bfa;">AI 备课助手</div>
+        <div class="gm-desc">智能出题 · 教案生成</div>
+      </a>
     </div>
   </div>
 
-  <!-- 班级列表 -->
+  <!-- 我的班级 -->
+  <div class="card-modern">
+    <div class="card-title-sm"><i class="bi bi-people-fill"></i> 我的班级</div>
+    <div id="classList"></div>
+  </div>
+
+  <!-- 班级成员列表 -->
   <div id="memberList" class="mt-3"></div>
 </div>
 
@@ -173,10 +183,14 @@ async function loadClasses() {
     <div class="class-item">
       <div>
         <div class="class-name">${c.name}</div>
+        <div class="class-code">邀请码：<strong>${c.invite_code || ''}</strong></div>
       </div>
       <div style="display:flex;gap:8px;">
         <button class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;" onclick="loadMembers(${c.id})">查看学生</button>
         <a href="/teacher-class.html?id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;">作业管理</a>
+        <a href="/teacher-picker.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#fc4a1a,#f7b733);border-color:rgba(252,74,26,0.35);">随机点名</a>
+        <a href="/teacher-gm.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#f39c12,#e74c3c);border-color:rgba(243,156,18,0.35);">GM积分</a>
+        <a href="/teacher-grades.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#11998e,#38ef7d);border-color:rgba(17,153,142,0.35);">成绩管理</a>
       </div>
     </div>`).join('');
 }
@@ -191,7 +205,7 @@ async function loadMembers(classId) {
   el.innerHTML = '<div class="section-title"><i class="bi bi-people"></i> 学生列表（' + res.members.length + '人）</div>' +
     res.members.map(m => `
       <div class="class-item">
-        <div><div class="class-name">${m.username}</div><div class="class-code">加入时间：${m.joined_at || ''}</div></div>
+        <div><div class="class-name">${m.real_name || m.username}</div><div class="class-code">加入时间：${m.joined_at || ''}</div></div>
       </div>`).join('');
 }
 loadClasses();

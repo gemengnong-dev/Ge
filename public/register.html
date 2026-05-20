@@ -315,6 +315,11 @@
           <input type="password" id="teacherPwd" placeholder="输入教师注册密码">
           <i class="bi bi-shield-lock input-icon"></i>
         </div>
+        <div class="form-group-custom input-wrap">
+          <label>管理员密码 <span style="font-size:0.75rem;color:#888;">(选填，填写后可管理所有班级)</span></label>
+          <input type="password" id="adminPwd" placeholder="选填，拥有全校管理权限">
+          <i class="bi bi-shield-check input-icon"></i>
+        </div>
         <div class="row-custom">
           <div class="form-group-custom">
             <label>年段</label>
@@ -404,8 +409,10 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     const teacherGrade = document.getElementById('teacherGradeLevel').value;
     const teacherClass = document.getElementById('teacherClassNumber').value;
     if (!teacherPwd) return alert('请填写教师注册密码');
+    const adminPwd = document.getElementById('adminPwd') ? document.getElementById('adminPwd').value : '';
     if (!teacherGrade || !teacherClass) return alert('请选择年段和班级');
     body.teacherPwd = teacherPwd;
+    if (adminPwd) body.adminPwd = adminPwd;
     body.gradeLevel = teacherGrade;
     body.classNumber = teacherClass;
   }

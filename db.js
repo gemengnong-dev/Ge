@@ -268,6 +268,15 @@ async function initDB() {
     FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES users(id)
   )`);
+  db.run(`CREATE TABLE IF NOT EXISTS class_teachers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id INTEGER NOT NULL,
+    teacher_id INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(class_id, teacher_id),
+    FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+    FOREIGN KEY (teacher_id) REFERENCES users(id) ON DELETE CASCADE
+  )`);
   try { db.run(`CREATE INDEX IF NOT EXISTS idx_grades_class_exam ON grades(class_id, exam_name)`); } catch(e) {}
   try { db.run(`CREATE INDEX IF NOT EXISTS idx_grades_student ON grades(student_id)`); } catch(e) {}
   console.log('[db.js] 成绩表就绪');

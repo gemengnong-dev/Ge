@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随机点名 - 班级管理系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Noto Sans SC','Microsoft YaHei',sans-serif; background:#0a0a1a; color:#fff; min-height:100vh; }
+    .bg-canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0;
+      background:radial-gradient(ellipse at 20% 50%,rgba(252,74,26,0.1) 0%,transparent 50%),
+      radial-gradient(ellipse at 80% 20%,rgba(247,183,51,0.08) 0%,transparent 50%),
+      linear-gradient(180deg,#0a0a1a,#1a0f0a); }
+    .main { position:relative; z-index:10; max-width:750px; margin:0 auto; padding:15px; }
+    .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+    .top-bar h2 { font-size:1rem; font-weight:700; }
+    .top-bar a { color:#f7b733; text-decoration:none; font-size:0.8rem; }
+    .card-modern { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:16px; padding:24px; margin-bottom:20px; backdrop-filter:blur(10px); }
+    .card-title { font-size:0.95rem; font-weight:700; margin-bottom:16px; color:#f7b733; }
+
+    .class-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .class-chip { padding:6px 16px; border-radius:20px; border:2px solid rgba(255,255,255,0.2); background:transparent; color:#fff; cursor:pointer; font-size:0.8rem; transition:all 0.2s; }
+    .class-chip:hover { border-color:#f7b733; }
+    .class-chip.active { background:linear-gradient(135deg,#fc4a1a,#f7b733); border-color:transparent; font-weight:700; }
+
+    .pick-area { text-align:center; padding:30px 0; }
+    .pick-display { font-size:3rem; font-weight:900; min-height:80px; display:flex; align-items:center; justify-content:center; color:#f7b733;
+      text-shadow:0 0 40px rgba(247,183,51,0.3); transition:all 0.1s; }
+    .pick-display.spinning { animation:spin-text 0.08s linear infinite; }
+    @keyframes spin-text { 0%{transform:translateY(-3px)} 50%{transform:translateY(3px)} 100%{transform:translateY(-3px)} }
+    .pick-subtitle { font-size:0.75rem; color:#888; margin-top:8px; }
+
+    .btn-pick { background:linear-gradient(135deg,#fc4a1a,#f7b733); border:none; color:#fff; padding:16px 48px; border-radius:30px;
+      font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 20px rgba(252,74,26,0.3); }
+    .btn-pick:hover { transform:scale(1.05); box-shadow:0 6px 30px rgba(252,74,26,0.4); }
+    .btn-pick:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+    .award-panel { display:none; margin-top:24px; text-align:center; }
+    .award-panel.show { display:block; animation:fadeIn 0.3s; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+    .picked-name { font-size:1.6rem; font-weight:900; color:#38ef7d; margin-bottom:16px; }
+    .award-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
+    .award-btn { padding:8px 18px; border-radius:20px; border:2px solid; background:transparent; cursor:pointer; font-size:0.8rem; font-weight:600; transition:all 0.2s; }
+    .award-btn.diligence { border-color:#667eea; color:#667eea; }
+    .award-btn.diligence:hover,.award-btn.diligence.selected { background:#667eea; color:#fff; }
+    .award-btn.exp { border-color:#38ef7d; color:#38ef7d; }
+    .award-btn.exp:hover,.award-btn.exp.selected { background:#38ef7d; color:#0a0a1a; }
+    .btn-confirm-award { background:linear-gradient(135deg,#38ef7d,#11998e); border:none; color:#fff; padding:8px 24px; border-radius:20px; font-size:0.75rem; font-weight:700; cursor:pointer; }
+    .btn-skip { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#888; padding:8px 24px; border-radius:20px; font-size:0.8rem; cursor:pointer; margin-left:12px; }
+    .toast { position:fixed; top:20px; right:20px; padding:12px 24px; border-radius:12px; color:#fff; font-weight:600; z-index:9999; display:none; }
+    .toast.success { background:linear-gradient(135deg,#38ef7d,#11998e); }
+    .toast.error { background:linear-gradient(135deg,#fc4a1a,#f7b733); }
+
+    .history-list { max-height:300px; overflow-y:auto; }
+    .history-item { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.75rem; }
+    .history-name { font-weight:600; color:#f7b733; }
+    .history-award { color:#38ef7d; font-size:0.8rem; }
+    .history-time { color:#666; font-size:0.75rem; }
+
+    .exclude-area { margin-top:12px; text-align:left; }
+    .exclude-area label { font-size:0.75rem; color:#888; cursor:pointer; display:inline-flex; align-items:center; gap:4px; margin:4px 8px; }
+    .exclude-area input[type=checkbox] { accent-color:#fc4a1a; }
+
+    .reset-btn { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#888; padding:6px 16px; border-radius:12px; font-size:0.8rem; cursor:pointer; margin-top:8px; }
+    .reset-btn:hover { color:#fff; border-color:#f7b733; }
+  </style>
+</head>
+<body>
+  <div class="bg-canvas"></div>
+  <div class="main">
+    <div class="top-bar">
+      <h2><i class="bi bi-shuffle"></i> 随机点名</h2>
+      <a href="/teacher-dashboard.html"><i class="bi bi-arrow-left"></i> 返回控制台</a>
+    </div>
+
+    <div class="card-modern">
+      <div class="card-title"><i class="bi bi-people-fill"></i> 选择班级</div>
+      <div class="class-chips" id="classChips">加载中...</div>
+    </div>
+
+    <div class="card-modern" id="pickCard" style="display:none;">
+      <div class="pick-area">
+        <div class="pick-display" id="pickDisplay">?</div>
+        <div class="pick-subtitle" id="pickSubtitle">点击下方按钮随机抽取学生</div>
+        <button class="btn-pick" id="btnPick" onclick="startPick()">🎲 随机点名</button>
+      </div>
+
+      <div class="exclude-area" id="excludeArea" style="display:none;">
+        <div style="font-size:0.75rem;color:#888;margin-bottom:4px;">📋 已点学生（不重复抽取）：
+          <button class="reset-btn" onclick="resetPicked()">🔄 重置</button>
+        </div>
+        <div id="excludeList"></div>
+      </div>
+
+      <div class="award-panel" id="awardPanel">
+        <div class="picked-name" id="pickedName"></div>
+        <div style="font-size:0.8rem;color:#aaa;margin-bottom:12px;">选择奖励：</div>
+        <div class="award-row">
+          <button class="award-btn diligence" onclick="toggleAward(this,'diligence',5)">勤学点 +5</button>
+          <button class="award-btn diligence" onclick="toggleAward(this,'diligence',10)">勤学点 +10</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',5)">经验 +5</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',10)">经验 +10</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',20)">经验 +20</button>
+        </div>
+        <div>
+          <button class="btn-confirm-award" onclick="confirmAward()">✅ 发放奖励</button>
+          <button class="btn-skip" onclick="skipAward()">跳过</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-modern" id="historyCard" style="display:none;">
+      <div class="card-title"><i class="bi bi-clock-history"></i> 本次点名记录</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var token = localStorage.getItem('token');
+    if (!token) { location.href = '/login.html'; }
+    var headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+
+    var classes = [];
+    var selectedClassId = null;
+    var students = [];
+    var pickedStudent = null;
+    var pickedIds = [];
+    var selectedAwards = { diligence: 0, exp: 0 };
+    var isSpinning = false;
+    var historyList = [];
+
+    fetch('/api/classes/my-classes', { headers: headers })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        classes = data.classes || data || [];
+        var html = '';
+        classes.forEach(function(c) {
+          html += '<button class="class-chip" data-id="' + c.id + '" onclick="selectClass(' + c.id + ')">' + c.name + '</button>';
+        });
+        document.getElementById('classChips').innerHTML = html || '<span style="color:#888">暂无班级</span>';
+      });
+
+    function selectClass(classId) {
+      selectedClassId = classId;
+      pickedIds = [];
+      historyList = [];
+      document.querySelectorAll('.class-chip').forEach(function(el) {
+        el.classList.toggle('active', parseInt(el.dataset.id) === classId);
+      });
+      document.getElementById('pickCard').style.display = 'block';
+      document.getElementById('pickDisplay').textContent = '?';
+      document.getElementById('pickSubtitle').textContent = '加载中...';
+      document.getElementById('awardPanel').classList.remove('show');
+      document.getElementById('historyCard').style.display = 'none';
+      document.getElementById('excludeArea').style.display = 'none';
+
+      fetch('/api/picker/class-students/' + classId, { headers: headers })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          students = data.students || [];
+          document.getElementById('pickSubtitle').textContent = '共 ' + students.length + ' 名学生';
+        });
+    }
+
+    function startPick() {
+      if (isSpinning || !selectedClassId) return;
+      isSpinning = true;
+      document.getElementById('btnPick').disabled = true;
+      document.getElementById('awardPanel').classList.remove('show');
+
+      var display = document.getElementById('pickDisplay');
+      display.classList.add('spinning');
+
+      var count = 0;
+      var maxCount = 20;
+      var interval = setInterval(function() {
+        if (students.length === 0) { clearInterval(interval); return; }
+        var rand = students[Math.floor(Math.random() * students.length)];
+        display.textContent = rand.real_name || rand.student_id || '?';
+        count++;
+        if (count >= maxCount) {
+          clearInterval(interval);
+          display.classList.remove('spinning');
+          fetch('/api/picker/random-pick/' + selectedClassId, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ excludeIds: pickedIds })
+          })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            isSpinning = false;
+            document.getElementById('btnPick').disabled = false;
+            if (!data.student) {
+              display.textContent = '😴';
+              document.getElementById('pickSubtitle').textContent = '所有学生都已点过，点击重置继续';
+              return;
+            }
+            pickedStudent = data.student;
+            pickedIds.push(data.student.id);
+            display.textContent = data.student.real_name || data.student.student_id;
+            document.getElementById('pickSubtitle').textContent = '剩余 ' + data.remaining + ' 名学生未点';
+
+            document.getElementById('pickedName').textContent = (data.student.real_name || data.student.student_id) + ' 被点名！';
+            selectedAwards = { diligence: 0, exp: 0 };
+            document.querySelectorAll('.award-btn').forEach(function(b) { b.classList.remove('selected'); });
+            document.getElementById('awardPanel').classList.add('show');
+            updateExcludeList();
+          });
+        }
+      }, 75);
+    }
+
+    function updateExcludeList() {
+      if (pickedIds.length === 0) {
+        document.getElementById('excludeArea').style.display = 'none';
+        return;
+      }
+      document.getElementById('excludeArea').style.display = 'block';
+      var html = '';
+      pickedIds.forEach(function(sid) {
+        var s = students.find(function(st) { return st.id === sid; });
+        if (s) html += '<label><input type="checkbox" checked disabled> ' + (s.real_name || s.student_id) + '</label>';
+      });
+      document.getElementById('excludeList').innerHTML = html;
+    }
+
+    function resetPicked() {
+      pickedIds = [];
+      document.getElementById('excludeArea').style.display = 'none';
+      document.getElementById('pickDisplay').textContent = '?';
+      document.getElementById('pickSubtitle').textContent = '共 ' + students.length + ' 名学生';
+      showToast('已重置，可重新点名', 'success');
+    }
+
+    function toggleAward(btn, type, value) {
+      if (btn.classList.contains('selected')) {
+        btn.classList.remove('selected');
+        selectedAwards[type] = 0;
+      } else {
+        document.querySelectorAll('.award-btn.' + type).forEach(function(b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        selectedAwards[type] = value;
+      }
+    }
+
+    function confirmAward() {
+      if (!pickedStudent) return;
+      if (selectedAwards.diligence <= 0 && selectedAwards.exp <= 0) {
+        showToast('请至少选择一种奖励', 'error');
+        return;
+      }
+      var parts = [];
+      if (selectedAwards.diligence > 0) parts.push('勤学点+' + selectedAwards.diligence);
+      if (selectedAwards.exp > 0) parts.push('经验+' + selectedAwards.exp);
+
+      fetch('/api/picker/award', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          studentId: pickedStudent.id,
+          diligencePoints: selectedAwards.diligence,
+          expPoints: selectedAwards.exp,
+          reason: '随机点名回答问题'
+        })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.error) { showToast(data.error, 'error'); return; }
+        showToast(pickedStudent.real_name + ' 获得 ' + parts.join('、'), 'success');
+        historyList.unshift({
+          name: pickedStudent.real_name || pickedStudent.student_id,
+          award: parts.join('、'),
+          time: new Date().toLocaleTimeString()
+        });
+        renderHistory();
+        document.getElementById('awardPanel').classList.remove('show');
+      });
+    }
+
+    function skipAward() {
+      if (pickedStudent) {
+        historyList.unshift({
+          name: pickedStudent.real_name || pickedStudent.student_id,
+          award: '未奖励',
+          time: new Date().toLocaleTimeString()
+        });
+        renderHistory();
+      }
+      document.getElementById('awardPanel').classList.remove('show');
+    }
+
+    function renderHistory() {
+      if (historyList.length === 0) return;
+      document.getElementById('historyCard').style.display = 'block';
+      var html = '';
+      historyList.forEach(function(h) {
+        html += '<div class="history-item"><span class="history-name">' + h.name + '</span><span class="history-award">' + h.award + '</span><span class="history-time">' + h.time + '</span></div>';
+      });
+      document.getElementById('historyList').innerHTML = html;
+    }
+
+    function showToast(msg, type) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + type;
+      t.style.display = 'block';
+      setTimeout(function() { t.style.display = 'none'; }, 2500);
+    }
+  </script>
+</body>
+</html>

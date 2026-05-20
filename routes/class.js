@@ -13,7 +13,8 @@ router.post('/create', (req, res) => {
   const inviteCode = crypto.randomBytes(3).toString('hex').toUpperCase();
   try {
     const result = run('INSERT INTO classes (name, teacher_id, invite_code) VALUES (?, ?, ?)', [name, req.user.id, inviteCode]);
-    res.json({ message: '班级创建成功', classId: result.lastInsertRowid, inviteCode });
+    run('INSERT OR IGNORE INTO class_teachers (class_id, teacher_id) VALUES (?, ?)', [result.lastInsertRowid, req.user.id]);
+  res.json({ message: '班级创建成功', classId: result.lastInsertRowid, inviteCode });
   } catch (e) {
     res.status(500).json({ error: '创建失败' });
   }
@@ -21,8 +22,12 @@ router.post('/create', (req, res) => {
 
 // 获取教师创建的班级列表
 router.get('/my-classes', (req, res) => {
+  console.log('[my-classes] user:', req.user.id, req.user.username, 'is_admin:', req.user.is_admin);
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
-  const classes = all('SELECT * FROM classes WHERE teacher_id = ? ORDER BY created_at DESC', [req.user.id]);
+  const classes = req.user.is_admin ? all('SELECT * FROM classes ORDER BY created_at DESC') : all(`SELECT DISTINCT c.* FROM classes c
+      JOIN class_teachers ct ON ct.class_id = c.id
+      WHERE ct.teacher_id = ?
+      ORDER BY c.created_at DESC`, [req.user.id]);
   res.json(classes);
 });
 
@@ -57,7 +62,9 @@ router.post('/join', (req, res) => {
 router.get('/:id/members', (req, res) => {
   let cls;
   if (req.user.role === 'teacher') {
-    cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+    cls = req.user.is_admin ? get('SELECT * FROM classes WHERE id = ?', [req.params.id]) : get(`SELECT c.* FROM classes c
+        JOIN class_teachers ct ON ct.class_id = c.id
+        WHERE c.id = ? AND ct.teacher_id = ?`, [req.params.id, req.user.id]);
   } else {
     // 学生：验证自己是该班级成员
     const membership = get('SELECT * FROM class_members WHERE class_id = ? AND student_id = ?', [req.params.id, req.user.id]);
@@ -77,7 +84,9 @@ router.get('/:id/members', (req, res) => {
 
 // 删除班级（教师）
 router.delete('/:id', (req, res) => {
-  const cls = get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+  const cls = get(`SELECT c.* FROM classes c
+        JOIN class_teachers ct ON ct.class_id = c.id
+        WHERE c.id = ? AND ct.teacher_id = ?`, [req.params.id, req.user.id]);
   if (!cls) return res.status(403).json({ error: '无权删除此班级' });
   run('DELETE FROM classes WHERE id = ?', [req.params.id]);
   res.json({ message: '班级已删除' });

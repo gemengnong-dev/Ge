@@ -6,7 +6,10 @@ const router = express.Router();
 // 教师查看班级学生的宠物和积分
 router.get('/class-stats/:classId', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
-  const cls = get('SELECT * FROM classes WHERE id=? AND teacher_id=?', [req.params.classId, req.user.id]);
+  // 支持多对多
+  const cls = req.user.is_admin 
+    ? get('SELECT * FROM classes WHERE id=?', [req.params.classId])
+    : get('SELECT c.* FROM classes c JOIN class_teachers ct ON ct.class_id = c.id WHERE c.id=? AND ct.teacher_id=?', [req.params.classId, req.user.id]);
   if (!cls) return res.status(403).json({ error: '无权访问此班级' });
 
   const students = all(`
@@ -24,7 +27,10 @@ router.get('/class-stats/:classId', (req, res) => {
 // 获取班级学生详细列表（含实名、宠物信息）
 router.get('/students/:classId', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
-  const cls = get('SELECT * FROM classes WHERE id=? AND teacher_id=?', [req.params.classId, req.user.id]);
+  // 支持多对多：管理员看全部，普通老师通过 class_teachers 验证
+  const cls = req.user.is_admin 
+    ? get('SELECT * FROM classes WHERE id=?', [req.params.classId])
+    : get('SELECT c.* FROM classes c JOIN class_teachers ct ON ct.class_id = c.id WHERE c.id=? AND ct.teacher_id=?', [req.params.classId, req.user.id]);
   if (!cls) return res.status(403).json({ error: '无权访问此班级' });
 
   const students = all(`
