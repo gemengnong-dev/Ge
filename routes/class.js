@@ -92,4 +92,25 @@ router.delete('/:id', (req, res) => {
   res.json({ message: '班级已删除' });
 });
 
+// 查看班级教师列表
+router.get('/:id/teachers', (req, res) => {
+  const cls = get('SELECT * FROM classes WHERE id = ?', [req.params.id]);
+  if (!cls) return res.status(404).json({ error: '班级不存在' });
+  // 验证访问权限：管理员或该班教师
+  if (!req.user.is_admin) {
+    const membership = get('SELECT * FROM class_teachers WHERE class_id = ? AND teacher_id = ?', [req.params.id, req.user.id]);
+    if (!membership) return res.status(403).json({ error: '无权访问' });
+  }
+  const teachers = all(`
+    SELECT u.id, u.username, u.is_admin,
+       CASE WHEN u.id = c.teacher_id THEN 1 ELSE 0 END as is_homeroom
+    FROM class_teachers ct
+    JOIN users u ON u.id = ct.teacher_id
+    JOIN classes c ON c.id = ct.class_id
+    WHERE ct.class_id = ?
+    ORDER BY is_homeroom DESC, ct.created_at ASC
+  `, [req.params.id]);
+  res.json({ classId: parseInt(req.params.id), teachers });
+});
+
 module.exports = router;

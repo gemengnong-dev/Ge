@@ -165,7 +165,7 @@ router.post('/unequip-skill', (req, res) => {
   res.json({ message: '技能已卸下' });
 });
 
-// 排行榜 (需要班级上下文)
+// 排行榜 (需要班级上下文) - 含勤学点统计
 router.get('/leaderboard', (req, res) => {
   const classId = req.query.classId;
   if (!classId) return res.status(400).json({ error: '需要班级ID' });
@@ -175,17 +175,37 @@ router.get('/leaderboard', (req, res) => {
   if (!cls) return res.status(404).json({ error: '班级不存在' });
 
   const members = all(`
-    SELECT u.id, u.username, p.* FROM users u
+    SELECT u.id, u.username, u.real_name,
+           COALESCE(p.diligence_points, 0) as pet_dp,
+           COALESCE(p.level, 0) as level,
+           COALESCE(p.exp, 0) as exp,
+           COALESCE(p.is_hatched, 0) as is_hatched,
+           p.species, p.element, p.rarity,
+           p.skill_slot_1, p.skill_slot_2, p.skill_slot_3, p.skill_slot_4,
+           (SELECT COALESCE(SUM(dl.points), 0) FROM diligence_log dl WHERE dl.student_id = u.id AND dl.points > 0) as total_dp_earned,
+           (SELECT COUNT(*) FROM diligence_log dl WHERE dl.student_id = u.id AND dl.points > 0) as dp_award_count
+    FROM users u
     JOIN class_members cm ON cm.student_id = u.id
     LEFT JOIN pets p ON p.student_id = u.id
     WHERE cm.class_id = ?
   `, [classId]);
 
   const leaderboard = members.map(m => {
-    if (!m.species) return { username: m.username, cp: 0, hatched: false, rarity: null };
+    if (!m.species) {
+      return { 
+        id: m.id, username: m.username, real_name: m.real_name, 
+        cp: 0, hatched: false, rarity: null,
+        totalDp: m.total_dp_earned || 0, dpAwardCount: m.dp_award_count || 0
+      };
+    }
     const skills = [m.skill_slot_1, m.skill_slot_2, m.skill_slot_3, m.skill_slot_4].filter(Boolean);
     const cp = calcCP(m, skills);
-    return { username: m.username, cp, hatched: true, rarity: m.rarity, element: m.element, level: m.level, species: m.species };
+    return { 
+      id: m.id, username: m.username, real_name: m.real_name,
+      cp, hatched: true, rarity: m.rarity, element: m.element, level: m.level, species: m.species,
+      petDp: m.pet_dp || 0,
+      totalDp: m.total_dp_earned || 0, dpAwardCount: m.dp_award_count || 0
+    };
   }).sort((a, b) => b.cp - a.cp);
 
   res.json(leaderboard);

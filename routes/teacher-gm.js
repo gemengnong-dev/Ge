@@ -51,12 +51,12 @@ router.get('/students/:classId', (req, res) => {
 router.delete('/student-pet/:studentId', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可操作' });
   
-  // 验证该学生是否在教师的班级中
+  // 验证该学生是否在教师的班级中（支持多教师）
   const student = get(`
     SELECT u.* FROM users u 
     JOIN class_members cm ON cm.student_id = u.id
-    JOIN classes c ON c.id = cm.class_id
-    WHERE u.id = ? AND c.teacher_id = ? AND u.role = 'student'
+    JOIN class_teachers ct ON ct.class_id = cm.class_id
+    WHERE u.id = ? AND ct.teacher_id = ? AND u.role = 'student'
   `, [req.params.studentId, req.user.id]);
   if (!student) return res.status(403).json({ error: '无权操作此学生' });
   

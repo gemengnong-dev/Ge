@@ -7,8 +7,10 @@ router.get('/class-students/:classId', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
   const cls = req.user.is_admin
     ? get('SELECT * FROM classes WHERE id = ?', [req.params.classId])
-    : get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.classId, req.user.id]);
-  if (!cls) return res.status(404).json({ error: '班级不存在' });
+    : get(`SELECT c.* FROM classes c
+      JOIN class_teachers ct ON ct.class_id = c.id
+      WHERE c.id = ? AND ct.teacher_id = ?`, [req.params.classId, req.user.id]);
+  if (!cls) return res.status(404).json({ error: '班级不存在或你未加入该班级' });
 
   const members = all(
     'SELECT u.id, u.real_name, u.student_id, u.exp FROM class_members cm JOIN users u ON cm.student_id = u.id WHERE cm.class_id = ?',
@@ -22,8 +24,10 @@ router.post('/random-pick/:classId', (req, res) => {
   if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可访问' });
   const cls = req.user.is_admin
     ? get('SELECT * FROM classes WHERE id = ?', [req.params.classId])
-    : get('SELECT * FROM classes WHERE id = ? AND teacher_id = ?', [req.params.classId, req.user.id]);
-  if (!cls) return res.status(404).json({ error: '班级不存在' });
+    : get(`SELECT c.* FROM classes c
+      JOIN class_teachers ct ON ct.class_id = c.id
+      WHERE c.id = ? AND ct.teacher_id = ?`, [req.params.classId, req.user.id]);
+  if (!cls) return res.status(404).json({ error: '班级不存在或你未加入该班级' });
 
   const { excludeIds } = req.body || {};
   let members = all(

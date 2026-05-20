@@ -44,15 +44,19 @@ router.post('/register', async (req, res) => {
     if (role === 'teacher') {
       let classObj = get('SELECT * FROM classes WHERE name = ?', [className]);
       if (!classObj) {
-        // 班级不存在 → 创建新班级，teacher_id 设为当前教师
+        // 班级不存在 → 创建新班级，teacher_id 设为当前教师（班主任）
         const inviteCode = 'AUTO_' + gradeLevel + '_' + classNumber;
         run('INSERT INTO classes (name, teacher_id, invite_code) VALUES (?, ?, ?)', [className, userId, inviteCode]);
         classObj = get('SELECT id FROM classes WHERE name = ?', [className]);
       }
-      // 教师绑定班级：更新 teacher_id（无论是新建还是已有班级）
-      // 注意：同班多教师场景，最后一个注册的教师会成为班主任
+      // 多教师支持：通过 class_teachers 关联表绑定
       if (classObj) {
-        run('UPDATE classes SET teacher_id = ? WHERE id = ?', [userId, classObj.id]);
+        run('INSERT OR IGNORE INTO class_teachers (class_id, teacher_id) VALUES (?, ?)', [classObj.id, userId]);
+        // 如果该班级还没有班主任（teacher_id 为空或为 0），设当前教师为班主任
+        const current = get('SELECT teacher_id FROM classes WHERE id = ?', [classObj.id]);
+        if (!current || !current.teacher_id) {
+          run('UPDATE classes SET teacher_id = ? WHERE id = ?', [userId, classObj.id]);
+        }
       }
     }
 
@@ -122,3 +126,20 @@ router.get('/me', (req, res) => {
 });
 
 module.exports = router;
+
+// 教师通过邀请码加入班级（多教师支持）
+router.post('/join-class', (req, res) => {
+  if (req.user.role !== 'teacher') return res.status(403).json({ error: '仅教师可操作' });
+  const { inviteCode } = req.body;
+  if (!inviteCode) return res.status(400).json({ error: '请提供邀请码' });
+
+  const cls = get('SELECT * FROM classes WHERE invite_code = ?', [inviteCode.toUpperCase()]);
+  if (!cls) return res.status(404).json({ error: '邀请码无效' });
+
+  // 检查是否已加入
+  const existing = get('SELECT * FROM class_teachers WHERE class_id = ? AND teacher_id = ?', [cls.id, req.user.id]);
+  if (existing) return res.status(400).json({ error: '你已加入该班级' });
+
+  run('INSERT OR IGNORE INTO class_teachers (class_id, teacher_id) VALUES (?, ?)', [cls.id, req.user.id]);
+  res.json({ message: '已加入班级', className: cls.name, classId: cls.id });
+});

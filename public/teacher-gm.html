@@ -216,13 +216,16 @@ function renderLeaderboard(lb) {
   if (!lb.length) { el.innerHTML = '<p style="color:#666;">暂无数据</p>'; return; }
   el.innerHTML = lb.slice(0, 10).map((s, i) => {
     const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1);
-    return `<div class="rank-row">
-      <div>
+    return `<div class="rank-row" style="flex-wrap:wrap;gap:4px;">
+      <div style="display:flex;align-items:center;gap:6px;min-width:180px;">
         <span style="font-weight:700;width:36px;display:inline-block;color:${i<3?'#fbbf24':'#888'};">${medal}</span>
-        <strong>${s.username}</strong>
-        ${s.hatched ? `<small style="color:#666;margin-left:6px;">${s.rarity} ${s.species} Lv.${s.level}</small>` : ''}
+        <strong>${s.username}${s.real_name ? '<span style="color:#888;font-size:0.78rem;margin-left:4px;">('+s.real_name+')</span>' : ''}</strong>
+        ${s.hatched ? `<small style="color:#666;margin-left:4px;">${s.rarity} ${s.species} Lv.${s.level}</small>` : ''}
       </div>
-      <span style="color:#f39c12;font-weight:800;">CP: ${s.cp}</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="color:#f39c12;font-weight:800;">CP: ${s.cp}</span>
+        ${(s.totalDp > 0 || s.dpAwardCount > 0) ? `<span style="color:#667eea;font-size:0.78rem;" title="累计获得勤学点（含发放记录）">⚡${s.totalDp}<small style="color:#555;">×${s.dpAwardCount}次</small></span>` : ''}
+      </div>
     </div>`;
   }).join('');
 }
