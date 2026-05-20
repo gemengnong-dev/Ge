@@ -32,17 +32,10 @@ async function initDB() {
   // 兼容旧数据库：尝试添加缺失字段
   try { db.run(`ALTER TABLE users ADD COLUMN real_name TEXT DEFAULT NULL`); } catch(e) {}
   try { db.run(`ALTER TABLE users ADD COLUMN student_id TEXT UNIQUE DEFAULT NULL`); } catch(e) {}
-  // 强制添加 exp 列（不静默失败）
-  try {
-    db.run(`ALTER TABLE users ADD COLUMN exp INTEGER DEFAULT 0`);
-    console.log('[db.js] exp 列添加成功');
-  } catch(e) {
-    if (e.message.includes('duplicate column')) {
-      console.log('[db.js] exp 列已存在');
-    } else {
-      console.error('[db.js] 添加 exp 列失败:', e.message);
-    }
-  }
+  try { db.run(`ALTER TABLE users ADD COLUMN exp INTEGER DEFAULT 0`); } catch(e) {}
+  try { db.run(`ALTER TABLE users ADD COLUMN diligence_points INTEGER DEFAULT 0`); } catch(e) {}
+  try { db.run(`ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0`); } catch(e) {}
+  console.log('[db.js] 用户表字段已检查');
 
   db.run(`CREATE TABLE IF NOT EXISTS classes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -259,6 +252,25 @@ async function initDB() {
     FOREIGN KEY (user_id) REFERENCES users(id)
   )`);
   try { db.run(`ALTER TABLE exp_logs ADD COLUMN description TEXT`); } catch(e) {}
+
+  // ========== 成绩表 ==========
+  db.run(`CREATE TABLE IF NOT EXISTS grades (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id INTEGER NOT NULL,
+    exam_name TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    student_id INTEGER NOT NULL,
+    score REAL NOT NULL,
+    max_score REAL DEFAULT 100,
+    remark TEXT,
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES users(id)
+  )`);
+  try { db.run(`CREATE INDEX IF NOT EXISTS idx_grades_class_exam ON grades(class_id, exam_name)`); } catch(e) {}
+  try { db.run(`CREATE INDEX IF NOT EXISTS idx_grades_student ON grades(student_id)`); } catch(e) {}
+  console.log('[db.js] 成绩表就绪');
 
   saveDB();
   return db;
