@@ -41,7 +41,7 @@ input.score-input{width:70px;text-align:center;padding:4px 8px;font-size:0.85rem
 </head>
 <body>
 <div class="topbar"><div class="container d-flex justify-content-between align-items-center">
-<a href="/成绩导入模板.xlsx" download style="text-decoration:none;margin-left:8px"><button class="btn-primary-custom" style="background:linear-gradient(135deg,#28a745,#20c997)" onclick="gameSound&&gameSound.btnClick()">📥 下载导入模板</button></a>
+<button class="btn-primary-custom" style="background:linear-gradient(135deg,#28a745,#20c997);margin-left:8px" onclick="downloadTemplate()">📥 下载导入模板</button>
 <a href="/teacher-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回</a>
 <span class="brand"><i class="bi bi-journal-check"></i> 成绩管理</span>
 <button class="btn-logout" onclick="logout()">退出</button>
@@ -66,7 +66,7 @@ input.score-input{width:70px;text-align:center;padding:4px 8px;font-size:0.85rem
 <div><button class="btn-primary-custom btn-sm me-2" onclick="saveAll()">批量保存</button><button class="btn-primary-custom btn-sm" style="background:linear-gradient(135deg,#22c55e,#16a34a)" onclick="document.getElementById('excelFile').click()">Excel导入</button><input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(this)"></div>
 </div>
 <div style="overflow-x:auto">
-<table id="gradeTable"><thead><tr><th>姓名</th><th>分数</th><th>满分</th><th>时间</th><th>操作</th></tr></thead><tbody id="gradeBody"><tr><td colspan="5" style="text-align:center;color:#888">请先选择班级</td></tr></tbody></table>
+<table id="gradeTable" class="table table-dark table-hover"><thead><tr><th style="width:50px">名次</th><th style="width:100px">学生</th><th style="width:80px">考试</th><th style="width:70px">科目</th><th style="width:60px">分数</th><th style="width:50px">满分</th><th style="width:120px">时间</th><th style="width:50px">操作</th></tr></thead><tbody id="gradeBody"><tr><td colspan="8" style="text-align:center;color:#888">请先选择班级</td></tr></tbody></table>
 </div>
 </div>
 
@@ -105,16 +105,18 @@ let url='/api/grades?class_id='+cid;
 if(exam)url+='&exam_name='+encodeURIComponent(exam);
 if(subj)url+='&subject='+encodeURIComponent(subj);
 const data=await api(url);
-if(!data||!data.length){document.getElementById('gradeBody').innerHTML='<tr><td colspan="5" style="text-align:center;color:#888">暂无成绩数据</td></tr>';document.getElementById('statsArea').style.display='none';return}
+if(!data||!data.length){document.getElementById('gradeBody').innerHTML='<tr><td colspan="8" style="text-align:center;color:#888">暂无成绩数据</td></tr>';document.getElementById('statsArea').style.display='none';return}
 const members=await api('/api/classes/'+cid+'/members');
 const studentMap={};
-if(members&&members.members)members.members.forEach(m=>{studentMap[m.user_id]=m.real_name||m.username});
+if(members&&members.members)members.members.forEach(m=>{studentMap[m.id]=m.real_name||m.username});
 let html='';
 data.forEach(g=>{
 const name=studentMap[g.student_id]||('学生'+g.student_id);
-html+='<tr data-id="'+g.id+'" data-sid="'+g.student_id+'"><td>'+name+'</td><td><input class="score-input" value="'+g.score+'" data-gid="'+g.id+'"></td><td><input class="score-input" value="'+(g.max_score||100)+'" style="width:55px" data-gid="'+g.id+'" data-field="max"></td><td style="font-size:0.8rem;color:#888">'+(g.created_at||'')+'</td><td><button class="btn-danger-custom" onclick="delGrade('+g.id+')">删除</button></td></tr>';
+html+='<tr data-id="'+g.id+'" data-sid="'+g.student_id+'"><td></td><td>'+name+'</td><td>'+(g.exam_name||'-')+'</td><td>'+(g.subject||'-')+'</td><td><input class="score-input" value="'+g.score+'" data-gid="'+g.id+'" type="number" min="0" max="'+(g.max_score||100)+'" style="width:60px"></td><td style="color:#667eea;font-weight:bold">'+(g.max_score||100)+'</td><td style="font-size:0.75rem;color:#888">'+(g.created_at?new Date(g.created_at).toLocaleString():'-')+'</td><td><button class="btn-sm btn-outline-danger" onclick="delGrade('+g.id+')">删除</button></td></tr>';
 });
 document.getElementById('gradeBody').innerHTML=html;
+// 填充名次
+fillRanks();
 loadExams(cid);
 showStats(data);
 }
@@ -168,6 +170,36 @@ const res=await api('/api/grades/'+id,{method:'DELETE'});
 if(res)loadGrades();
 }
 
+function fillRanks(){
+  var rows = document.querySelectorAll('#gradeBody tr[data-sid]');
+  if(!rows.length) return;
+  // 按分数排序
+  var arr = Array.from(rows).sort(function(a,b){
+    var sa = parseFloat(a.querySelector('.score-input').value) || 0;
+    var sb = parseFloat(b.querySelector('.score-input').value) || 0;
+    return sb - sa;
+  });
+  arr.forEach(function(tr, i){
+    var rankTd = tr.cells[0];
+    var medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    rankTd.innerHTML = '<span style="font-weight:700;color:'+(i<3?'#ffd54f':'#888')+'">'+medal+(i+1)+'</span>';
+  });
+}
+
+async function downloadTemplate(){
+if(!currentClassId)return alert('请先选择班级');
+const members=await api('/api/classes/'+currentClassId+'/members');
+if(!members||!members.members||!members.members.length)return alert('该班级暂无学生数据');
+const rows=[['姓名','分数']];
+members.members.forEach(m=>{rows.push([m.real_name||m.username,''])});
+const ws=XLSX.utils.aoa_to_sheet(rows);
+ws['!cols']=[{wch:12},{wch:10}];
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,'成绩导入');
+const className=document.getElementById('selClass').options[document.getElementById('selClass').selectedIndex].text;
+XLSX.writeFile(wb,className+'_成绩导入模板.xlsx');
+}
+
 async function importExcel(input){
 console.log('[Excel] 开始导入, currentClassId:', currentClassId);
 if(!currentClassId)return alert('请先选择班级');
@@ -181,17 +213,16 @@ const exam=document.getElementById('examName').value||'导入考试';
 const subj=document.getElementById('subject').value||'英语';
 const members=await api('/api/classes/'+currentClassId+'/members');
 const studentMap={};
-if(members&&members.members)members.members.forEach(m=>{studentMap[m.real_name||m.username]=m.user_id});
+if(members&&members.members)members.members.forEach(m=>{studentMap[(m.real_name||m.username).trim()]=m.id});
 const grades=[];
 json.forEach(row=>{
-const name=Object.values(row).find(v=>typeof v==='string')||'';
+const name=(row['姓名']||row['姓名 '||Object.values(row).find(v=>typeof v==='string')||'']).toString().trim();
 const sid=studentMap[name];
-const score=Object.values(row).find(v=>typeof v==='number');
-if(sid&&score!==undefined)grades.push({student_id:sid,score:parseFloat(score),exam_name:exam,subject:subj,class_id:parseInt(currentClassId),max_score:100});
+const score=row['分数']!==undefined?row['分数']:Object.values(row).find(v=>typeof v==='number');
+if(sid&&score!==undefined&&score!=='')grades.push({student_id:sid,score:parseFloat(score),exam_name:exam,subject:subj,class_id:parseInt(currentClassId),max_score:100});
 });
 console.log('[Excel] 解析到', json.length, '行, 匹配到', grades.length, '条成绩');
-console.log('[Excel] studentMap keys:', Object.keys(studentMap));
-if(!grades.length)return alert('未匹配到学生，请确保Excel中有姓名列和分数列\nExcel姓名列需与学生用户名完全一致');
+if(!grades.length)return alert('未匹配到学生，请确保使用下载的模板填写分数后导入');
 const res=await api('/api/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grades})});
 if(res&&res.message){alert('导入 '+grades.length+' 条成绩！');loadGrades()}else{alert('导入失败')}
 input.value='';

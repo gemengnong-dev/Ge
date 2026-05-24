@@ -8,49 +8,169 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); color: #e0e0e0; min-height: 100vh; }
-    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; }
-    .navbar { background: rgba(0,0,0,0.3); backdrop-filter: blur(10px); }
-    .homework-item { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .homework-item:last-child { border-bottom: none; }
-    .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
-    .ocr-status { font-size: 0.85rem; color: #4ade80; margin-top: 8px; }
+    body {
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #e0e0e0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .navbar { background: rgba(0,0,0,0.4); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .card { background: rgba(20,18,40,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+    /* Tab 样式 */
+    .nav-tabs .nav-link {
+      color: #8888aa !important;
+      font-weight: 500;
+      border: none;
+      padding: 12px 24px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .nav-tabs .nav-link.active {
+      color: #fff !important;
+      background: transparent;
+      border-bottom: 3px solid #667eea !important;
+      font-weight: 600;
+    }
+    .nav-tabs .nav-link:hover:not(.active) { color: #a8b4ff !important; background: rgba(102,126,234,0.08); }
+
+    /* 作业卡片 */
+    .homework-card {
+      padding: 20px 24px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: all 0.25s ease;
+    }
+    .homework-card:hover {
+      background: rgba(102,126,234,0.08);
+      transform: translateY(-2px);
+      border-color: rgba(102,126,234,0.2);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+    }
+
+    /* 题型标签 */
+    .badge-type { font-size: 0.72rem; padding: 4px 10px; border-radius: 20px; font-weight: 500; letter-spacing: 0.5px; }
+    .badge-choice { background: rgba(78,205,196,0.15); color: #4ecdc4; border: 1px solid rgba(78,205,196,0.3); }
+    .badge-judgment { background: rgba(255,209,102,0.15); color: #ffd166; border: 1px solid rgba(255,209,102,0.3); }
+    .badge-fillblank { background: rgba(149,117,205,0.15); color: #9575cd; border: 1px solid rgba(149,117,205,0.3); }
+    .badge-shortanswer { background: rgba(255,145,77,0.15); color: #ff914d; border: 1px solid rgba(255,145,77,0.3); }
+    .badge-essay { background: rgba(240,128,128,0.15); color: #f08080; border: 1px solid rgba(240,128,128,0.3); }
+
+    /* 状态标签 */
+    .status-pending { background: rgba(250,204,21,0.15); color: #facc15; border: 1px solid rgba(250,204,21,0.3); font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; }
+    .status-done { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; }
+    .status-graded { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.3); font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; }
+
+    /* 题目文本 */
+    .question-body {
+      color: #c8d0ff;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-top: 10px;
+      padding: 12px 16px;
+      background: rgba(15,12,41,0.5);
+      border-radius: 10px;
+      border-left: 3px solid #667eea;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+
+    /* 按钮 */
+    .btn-do { background: linear-gradient(135deg, #667eea, #764ba2); border: none; border-radius: 10px; padding: 8px 22px; font-weight: 600; font-size: 0.88rem; transition: all 0.3s; }
+    .btn-do:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(102,126,234,0.35); }
+    .btn-do:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+
+    /* 元信息 */
+    .meta-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
+    .meta-item { font-size: 0.82rem; color: #777799; display: flex; align-items: center; gap: 4px; }
+    .meta-item i { color: #667eea; font-size: 0.88rem; }
+
+    /* 得分展示 */
+    .score-display { font-size: 1.1rem; font-weight: 700; }
+    .score-good { color: #4ecdc4; text-shadow: 0 0 12px rgba(78,205,196,0.3); }
+    .score-bad { color: #ff6b6b; text-shadow: 0 0 12px rgba(255,107,107,0.3); }
+    .score-wait { color: #facc15; }
+
+    /* 提交记录 */
+    .submission-card {
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* 空状态 */
+    .empty-state { text-align: center; padding: 60px 20px; color: #555580; }
+    .empty-state i { font-size: 52px; margin-bottom: 16px; opacity: 0.4; }
+    .empty-state p { font-size: 1rem; }
+
+    /* OCR */
+    .ocr-status { font-size: 0.85rem; margin-top: 8px; padding: 6px 10px; border-radius: 8px; }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.3); border-radius: 3px; }
   </style>
 </head>
 <body>
-  <nav class="navbar navbar-dark mb-4">
-    <div class="container-fluid">
-      <a class="navbar-brand" href="#"><i class="bi bi-journal-text"></i> 作业中心</a>
+  <nav class="navbar navbar-dark mb-4 py-3">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand text-white fw-bold" href="#"><i class="bi bi-journal-text me-2"></i>作业中心</a>
       <div class="d-flex align-items-center">
-        <span class="me-3" id="user-info"></span>
-        <button class="btn btn-outline-light btn-sm" onclick="logout()">退出</button>
+        <span class="me-3" id="user-info" style="color:#a8b4ff;"></span>
+        <button class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>退出</button>
       </div>
     </div>
   </nav>
 
-  <div class="container-fluid">
-    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+  <div class="container-fluid px-4 pb-5">
+    <!-- Tab 导航 -->
+    <ul class="nav nav-tabs mb-4" id="hwTabs" role="tablist" style="border-bottom:1px solid rgba(255,255,255,0.08);">
       <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button" role="tab">待完成作业</button>
+        <button class="nav-link active" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button" role="tab">
+          <i class="bi bi-clock-history me-1"></i>待完成作业
+        </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="submitted-tab" data-bs-toggle="tab" data-bs-target="#submitted" type="button" role="tab">我的提交</button>
+        <button class="nav-link" id="submitted-tab" data-bs-toggle="tab" data-bs-target="#submitted" type="button" role="tab">
+          <i class="bi bi-check2-circle me-1"></i>我的提交
+        </button>
       </li>
     </ul>
 
     <div class="tab-content">
+      <!-- 待完成 -->
       <div class="tab-pane fade show active" id="pending">
-        <div class="card">
-          <div class="card-body" id="pending-list">
-            <p class="text-muted">加载中...</p>
-          </div>
-        </div>
+        <div id="pending-list"><div class="empty-state"><i class="bi bi-hourglass-split"></i><p>加载中...</p></div></div>
       </div>
+
+      <!-- 已提交 -->
       <div class="tab-pane fade" id="submitted">
-        <div class="card">
-          <div class="card-body" id="submitted-list">
-            <p class="text-muted">加载中...</p>
-          </div>
+        <div id="submitted-list"><div class="empty-state"><i class="bi bi-inbox"></i><p>加载中...</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 答题弹窗 -->
+  <div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content" style="background:#1a1833;border:1px solid rgba(255,255,255,0.1);border-radius:16px;color:#e0e0e0;">
+        <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);">
+          <h6 class="modal-title fw-bold" id="submitModalTitle"><i class="bi bi-pencil me-2"></i>答题</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="submitModalBody"></div>
+        <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);">
+          <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-do text-white" id="btn-submit-answer" onclick="submitAnswer()">
+            <i class="bi bi-send me-1"></i>提交答案
+          </button>
         </div>
       </div>
     </div>
@@ -59,11 +179,15 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     let token = localStorage.getItem('token');
-    let classId = null;
+    if (!token) window.location.href = '/login.html';
 
-    if (!token) {
-      window.location.href = '/login.html';
-    }
+    const TYPE_MAP = {
+      choice: { label: '选择题', cls: 'badge-choice' },
+      judgment: { label: '判断题', cls: 'badge-judgment' },
+      fillblank: { label: '填空题', cls: 'badge-fillblank' },
+      shortanswer: { label: '简答题', cls: 'badge-shortanswer' },
+      essay: { label: '作文题', cls: 'badge-essay' }
+    };
 
     function api(path, opts = {}) {
       return fetch(path, {
@@ -72,143 +196,175 @@
       }).then(r => r.json()).catch(() => null);
     }
 
-    function logout() {
-      localStorage.removeItem('token');
-      window.location.href = '/login.html';
-    }
+    function logout() { localStorage.removeItem('token'); window.location.href = '/login.html'; }
+
+    function escapeHtml(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    function getTypeBadge(type) { const t = TYPE_MAP[type] || { label: type||'未知', cls:'' }; return `<span class="badge-type ${t.cls}">${t.label}</span>`; }
 
     async function init() {
-      // 获取用户信息
       const user = await api('/api/auth/me');
       if (!user) return logout();
-      document.getElementById('user-info').innerText = `👤 ${user.username}`;
-
-      // 获取班级ID
-      const member = await api('/api/pet/my-pet');
-      if (member && member.class_id) {
-        classId = member.class_id;
-      }
-
+      document.getElementById('user-info').innerHTML = `<i class="bi bi-person-circle me-1"></i>${escapeHtml(user.real_name || user.username)}`;
       loadPending();
       loadSubmitted();
     }
 
+    // ========== 待完成作业 ==========
     async function loadPending() {
       const data = await api('/api/homework/pending');
-      if (!data) return;
-      
       const container = document.getElementById('pending-list');
-      if (data.length === 0) {
-        container.innerHTML = '<p class="text-muted">暂无待完成作业 🎉</p>';
-        return;
-      }
 
-      container.innerHTML = data.map(hw => `
-        <div class="homework-item">
-          <h6>${hw.title} ${hw.submitted ? '<span class="badge bg-success">已提交</span>' : '<span class="badge bg-warning">未完成</span>'}</h6>
-          <p class="mb-1 text-muted">${hw.question_text}</p>
-          ${hw.options ? `<div class="mb-2">${JSON.parse(hw.options).map((opt, i) => `<span class="badge bg-secondary me-1">${opt}</span>`).join('')}</div>` : ''}
-          <button class="btn btn-sm btn-submit text-white" onclick="showSubmitModal(${hw.id}, '${hw.question_type}', ${hw.submitted})" ${hw.submitted ? 'disabled' : ''}>
-            ${hw.submitted ? '已提交' : '开始答题'}
-          </button>
-        </div>
-      `).join('');
+      if (!data) { container.innerHTML = '<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>加载失败，请刷新重试</p></div>'; return; }
+      if (!Array.isArray(data) || data.length === 0) { container.innerHTML = '<div class="empty-state"><i class="bi bi-emoji-smile"></i><p>暂无待完成作业 🎉</p></div>'; return; }
+
+      container.innerHTML = data.map(hw => {
+        const isSubmitted = (hw.submitted || 0) > 0;
+        let optionsHtml = '';
+        if (hw.options) {
+          try {
+            const opts = JSON.parse(hw.options);
+            optionsHtml = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">${opts.map((o,i) => `<span style="background:rgba(102,126,234,0.15);color:#a8b4ff;padding:4px 12px;border-radius:20px;font-size:0.82rem;">${String.fromCharCode(65+i)}. ${escapeHtml(o)}</span>`).join('')}</div>`;
+          } catch(e) {}
+        }
+
+        return `
+          <div class="homework-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div style="flex:1;min-width:0;">
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                  <h6 class="mb-0 fw-semibold text-white">${escapeHtml(hw.title)}</h6>
+                  ${getTypeBadge(hw.question_type)}
+                  ${isSubmitted ? '<span class="status-done">✅ 已提交</span>' : '<span class="status-pending">⏳ 待完成</span>'}
+                </div>
+                <div class="question-body">${escapeHtml(hw.question_text)}</div>
+                ${optionsHtml}
+                <div class="meta-row">
+                  <span class="meta-item"><i class="bi bi-trophy"></i>满分 ${hw.max_score || 100}</span>
+                  ${hw.created_at ? `<span class="meta-item"><i class="bi bi-clock"></i>${new Date(hw.created_at).toLocaleDateString()}</span>` : ''}
+                </div>
+              </div>
+              <button class="btn btn-do ms-3" onclick="showSubmitModal(${hw.id}, '${hw.question_type}', ${isSubmitted})" ${isSubmitted ? 'disabled' : ''}>
+                ${isSubmitted ? '<i class="bi bi-check-lg me-1"></i>已提交' : '<i class="bi bi-pencil-square me-1"></i>开始答题'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
     }
 
+    // ========== 我的提交 ==========
     async function loadSubmitted() {
       const data = await api('/api/homework/my-submissions');
-      if (!data) return;
-      
       const container = document.getElementById('submitted-list');
-      if (data.length === 0) {
-        container.innerHTML = '<p class="text-muted">暂无提交记录</p>';
-        return;
-      }
 
-      container.innerHTML = data.map(sub => `
-        <div class="homework-item">
-          <h6>${sub.title}</h6>
-          <p class="mb-1">你的答案：<span class="text-info">${sub.answer_text || '（图片）'}</span></p>
-          ${sub.score !== null ? `<p class="mb-1">得分：<span class="text-success">${sub.score}/${sub.max_score}</span></p>` : '<p class="text-warning">等待批改中...</p>'}
-          ${sub.feedback ? `<p class="text-muted small">${sub.feedback}</p>` : ''}
-        </div>
-      `).join('');
+      if (!data) { container.innerHTML = '<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>加载失败</p></div>'; return; }
+      if (!Array.isArray(data) || data.length === 0) { container.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><p>暂无提交记录</p></div>'; return; }
+
+      container.innerHTML = data.map(sub => {
+        let scoreHtml = '';
+        if (sub.score !== null && sub.score !== undefined) {
+          const pct = sub.score / (sub.max_score || 100) * 100;
+          const cls = pct >= 60 ? 'score-good' : 'score-bad';
+          scoreHtml = `<span class="score-display ${cls}">${sub.score}<small style="font-size:0.7em;color:#888;">/${sub.max_score || 100}</small></span>`;
+        } else {
+          scoreHtml = `<span class="score-display score-wait">等待批改 <i class="bi bi-hourglass-split" style="font-size:0.8em;"></i></span>`;
+        }
+
+        let feedbackHtml = '';
+        if (sub.feedback) {
+          feedbackHtml = `<div style="margin-top:8px;padding:10px 14px;background:rgba(15,12,41,0.5);border-radius:8px;border-left:3px solid #ffd166;color:#c8d0ff;font-size:0.86rem;line-height:1.5;white-space:pre-wrap;">${escapeHtml(sub.feedback)}</div>`;
+        }
+
+        return `
+          <div class="submission-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h6 class="mb-0 fw-semibold text-white">${escapeHtml(sub.title)} ${getTypeBadge(sub.question_type)}</h6>
+                <div class="meta-row" style="margin-top:6px;">
+                  <span class="meta-item"><i class="bi bi-calendar-check"></i>${sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '-'}</span>
+                  <span class="meta-item"><i class="bi bi-star"></i>${scoreHtml}</span>
+                </div>
+              </div>
+              ${sub.score !== null ? `<span class="${sub.score >= (sub.max_score||100)*0.6 ? 'status-graded' : 'status-done'}">${sub.score >= (sub.max_score||100)*0.6 ? '🏆 已批改' : '📝 已批改'}</span>` : '<span class="status-pending">⏳ 待批改</span>'}
+            </div>
+            <div style="color:#999;font-size:0.86rem;">
+              <i class="bi bi-chat-dots me-1"></i>你的答案：<span style="color:#c8d0ff;">${escapeHtml(sub.answer_text || '(图片/手写答案)')}</span>
+            </div>
+            ${feedbackHtml}
+          </div>`;
+      }).join('');
     }
 
-    // 答题弹窗
+    // ========== 答题弹窗 ==========
     let currentHomeworkId = null;
-    function showSubmitModal(homeworkId, questionType, submitted) {
-      if (submitted) {
-        alert('已提交过此作业');
-        return;
-      }
+    let submitModalInstance = null;
+
+    async function showSubmitModal(homeworkId, questionType, submitted) {
+      if (submitted) { alert('你已经提交过此作业了 ✅'); return; }
       currentHomeworkId = homeworkId;
-      
-      const modal = document.createElement('div');
-      modal.className = 'modal fade';
-      modal.id = 'submitModal';
-      modal.innerHTML = `
-        <div class="modal-dialog">
-          <div class="modal-content" style="background: #1a1a2e; color: #e0e0e0;">
-            <div class="modal-header" style="border-bottom-color: rgba(255,255,255,0.08);">
-              <h5 class="modal-title">提交答案</h5>
-              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-              <div class="mb-3">
-                <label class="form-label">输入答案（或上传图片识别）</label>
-                <input type="text" class="form-control bg-dark text-white" id="answer-text" placeholder="直接输入答案，如 A、正确、123">
-              </div>
-              <div class="mb-3">
-                <label class="form-label">或上传图片（自动识别）</label>
-                <input type="file" class="form-control bg-dark text-white" id="answer-image" accept="image/*" onchange="recognizeImage()">
-                <div id="ocr-status" class="ocr-status"></div>
-              </div>
-            </div>
-            <div class="modal-footer" style="border-top-color: rgba(255,255,255,0.08);">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-              <button type="button" class="btn btn-submit text-white" onclick="submitAnswer()">提交</button>
-            </div>
-          </div>
+
+      // 获取作业详情
+      const hw = await api(`/api/homework/list`);
+      const hwDetail = (hw || []).find(h => h.id === homeworkId);
+
+      const body = document.getElementById('submitModalBody');
+      body.innerHTML = `
+        <div class="mb-3">
+          <label class="form-label" style="color:#b8c0ff;font-weight:500;"><i class="bi bi-chat-quote me-1"></i>题目内容</label>
+          <div style="padding:14px;background:rgba(15,12,41,0.6);border-radius:10px;border-left:3px solid #667eea;color:#d0d8ff;font-size:0.92rem;line-height:1.6;white-space:pre-wrap;max-height:150px;overflow-y:auto;">${hwDetail ? escapeHtml(hwDetail.question_text) : '加载中...'}</div>
+        </div>
+        ${hwDetail && hwDetail.options ? (() => { try { const opts = JSON.parse(hwDetail.options); return `<div class="mb-3"><label class="form-label" style="color:#b8c0ff;font-weight:500;"><i class="bi bi-list-ul me-1"></i>选项</label><div style="display:flex;flex-direction:column;gap:6px;">${opts.map((o,i) => `<div style="padding:8px 14px;background:rgba(102,126,234,0.08);border-radius:8px;border:1px solid rgba(102,126,234,0.15);cursor:pointer;" onclick="document.getElementById('answer-text').value='${String.fromCharCode(65+i)}'"><strong style="color:#667eea;width:24px;display:inline-block;">${String.fromCharCode(65+i)}.</strong> ${escapeHtml(o)}</div>`).join('')}</div></div>`; } catch(e){return '';} })() : ''}
+        <div class="mb-3">
+          <label class="form-label" style="color:#b8c0ff;font-weight:500;"><i class="bi bi-pencil me-1"></i>输入你的答案</label>
+          <input type="text" class="form-control" id="answer-text" style="background:rgba(15,12,41,0.9)!important;border:1px solid rgba(102,126,234,0.3)!important;color:#fff!important;border-radius:10px;padding:12px 16px;font-size:1rem;" placeholder="如：A、正确、或具体答案..." autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" style="color:#b8c0ff;font-weight:500;"><i class="bi bi-image me-1"></i>或上传图片自动识别（可选）</label>
+          <input type="file" class="form-control" id="answer-image" accept="image/*" onchange="recognizeImage()" style="background:rgba(15,12,41,0.9)!important;border:1px solid rgba(102,126,234,0.3)!important;color:#aaa!important;border-radius:10px;">
+          <div id="ocr-status" class="ocr-status" style="display:none;"></div>
         </div>
       `;
-      document.body.appendChild(modal);
-      new bootstrap.Modal(modal).show();
-      modal.addEventListener('hidden.bs.modal', () => modal.remove());
+
+      if (!submitModalInstance) submitModalInstance = new bootstrap.Modal(document.getElementById('submitModal'));
+      submitModalInstance.show();
+
+      // 聚焦输入框
+      setTimeout(() => { const el = document.getElementById('answer-text'); if(el) el.focus(); }, 400);
     }
 
-    // Tesseract.js 识图
+    // Tesseract.js OCR
     async function recognizeImage() {
       const fileInput = document.getElementById('answer-image');
       const file = fileInput.files[0];
       if (!file) return;
 
       const statusEl = document.getElementById('ocr-status');
-      statusEl.innerText = '正在识别...';
-      
+      statusEl.style.display = 'block';
+      statusEl.style.background = 'rgba(102,126,234,0.1)';
+      statusEl.style.color = '#a8b4ff';
+      statusEl.innerText = '🔍 正在识别图片...';
+
       try {
         const worker = await Tesseract.createWorker({
           logger: m => {
             if (m.status === 'recognizing') {
-              statusEl.innerText = `识别中... ${Math.round(m.progress * 100)}%`;
+              statusEl.innerText = `🔍 识别中... ${Math.round(m.progress * 100)}%`;
             }
           }
         });
-
-        await worker.loadLanguage('eng');
-        await worker.initialize('eng');
-        
+        await worker.loadLanguage('eng+chi_sim');
+        await worker.initialize('eng+chi_sim');
         const { data: { text } } = await worker.recognize(file);
         await worker.terminate();
 
-        // 提取答案（假设图片中只有 A/B/C/D 或 正确/错误）
-        const answer = text.trim().toUpperCase();
+        const answer = text.trim().replace(/\s+/g, '');
         document.getElementById('answer-text').value = answer;
-        statusEl.innerText = `识别完成！结果：${answer}`;
+        statusEl.style.background = 'rgba(74,222,128,0.1)';
         statusEl.style.color = '#4ade80';
+        statusEl.innerText = `✅ 识别完成！结果：${answer}`;
       } catch (err) {
-        statusEl.innerText = '识别失败，请手动输入答案';
+        statusEl.style.background = 'rgba(248,113,113,0.1)';
         statusEl.style.color = '#f87171';
+        statusEl.innerText = '❌ 识别失败，请手动输入答案';
         console.error(err);
       }
     }
@@ -216,27 +372,39 @@
     // 提交答案
     async function submitAnswer() {
       const answerText = document.getElementById('answer-text').value.trim();
-      if (!answerText) {
-        alert('请输入或识别答案');
-        return;
-      }
+      if (!answerText) { alert('请输入答案再提交 ✏️'); return; }
+
+      const btn = document.getElementById('btn-submit-answer');
+      btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>提交中...';
+      btn.disabled = true;
 
       const result = await api('/api/homework/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          homeworkId: currentHomeworkId,
-          answerText: answerText
-        })
+        body: JSON.stringify({ homeworkId: currentHomeworkId, answerText })
       });
 
+      btn.innerHTML = '<i class="bi bi-send me-1"></i>提交答案';
+      btn.disabled = false;
+
       if (result && result.success) {
-        alert(`提交成功！\n得分：${result.score}\n反馈：${result.feedback}`);
-        bootstrap.Modal.getInstance(document.getElementById('submitModal')).hide();
+        // 显示结果弹窗
+        const isAuto = result.gradedBy === 'auto';
+        const emoji = isAuto ? (result.score > 0 ? '🎉' : '💪') : '📝';
+        const title = isAuto ? (result.score > 0 ? '回答正确！' : '回答错误') : '已提交';
+
+        body.innerHTML = `
+          <div class="text-center py-4">
+            <div style="font-size:48px;margin-bottom:16px;">${emoji}</div>
+            <h5 class="text-white mb-3">${title}</h5>
+            ${result.score !== null ? `<div class="score-display ${result.score > 0 ? 'score-good' : 'score-bad'}" style="font-size:2rem;">${result.score}分</div>` : ''}
+            ${result.feedback ? `<div style="margin-top:16px;padding:14px;background:rgba(15,12,41,0.6);border-radius:10px;color:#c8d0ff;text-align:left;max-height:150px;overflow-y:auto;white-space:pre-wrap;">${escapeHtml(result.feedback)}</div>` : ''}
+          </div>`;
+
         loadPending();
         loadSubmitted();
       } else {
-        alert('提交失败：' + (result?.error || '未知错误'));
+        alert('❌ 提交失败：' + (result?.error || '未知错误'));
       }
     }
 

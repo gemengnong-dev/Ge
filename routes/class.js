@@ -74,7 +74,7 @@ router.get('/:id/members', (req, res) => {
   if (!cls) return res.status(403).json({ error: '无权访问此班级' });
 
   const members = all(`
-    SELECT u.username, u.id, cm.joined_at FROM users u
+    SELECT u.username, u.id, u.real_name, cm.joined_at FROM users u
     JOIN class_members cm ON cm.student_id = u.id
     WHERE cm.class_id = ?
   `, [req.params.id]);

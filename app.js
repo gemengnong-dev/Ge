@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const authRoutes = require('./routes/auth');
@@ -9,7 +9,8 @@ const battleRoutes = require('./routes/battle');
 const gmRoutes = require('./routes/teacher-gm');
 const homeworkRoutes = require('./routes/homework');
 const match3Routes = require('./routes/match3');
-const aiRoutes = require('./routes/ai');
+
+const ollamaRoutes = require('./routes/ollama');
 const gradeRoutes = require('./routes/grades');
 const authMiddleware = require('./middleware/auth');
 const { initDB } = require('./db');
@@ -29,7 +30,8 @@ app.use('/api/battle', authMiddleware, battleRoutes);
 app.use('/api/gm', authMiddleware, gmRoutes);
 app.use('/api/homework', authMiddleware, homeworkRoutes);
 app.use('/api/match3', authMiddleware, match3Routes);
-app.use('/api/ai', authMiddleware, aiRoutes);
+
+app.use('/api/ollama', authMiddleware, ollamaRoutes);
 app.use('/api/grades', authMiddleware, gradeRoutes);
 const pickerRoutes = require('./routes/picker');
 app.use('/api/picker', authMiddleware, pickerRoutes);

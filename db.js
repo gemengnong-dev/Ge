@@ -299,6 +299,12 @@ function run(sql, params = []) {
   return { lastInsertRowid: info?.lastInsertRowid || 0 };
 }
 
+// 批量操作：不自动保存（用于循环场景，避免多次全库写入磁盘）
+function runBatch(sql, params = []) {
+  const info = db.run(sql, params);
+  return { lastInsertRowid: info?.lastInsertRowid || 0 };
+}
+
 function get(sql, params = []) {
   const result = db.exec(sql, params);
   if (!result.length || !result[0].values.length) return null;
@@ -320,4 +326,4 @@ function all(sql, params = []) {
   });
 }
 
-module.exports = { initDB, run, get, all };
+module.exports = { initDB, run, get, all, runBatch, saveDB };

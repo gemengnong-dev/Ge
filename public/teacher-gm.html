@@ -262,11 +262,28 @@ async function grantResources() {
   const xp = parseInt(document.getElementById('grantEXP').value)||0;
   const reason = document.getElementById('grantReason').value.trim();
   if (!dp && !xp) return alert('请输入要发放的资源量');
-  const res = await api('/api/gm/grant', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ studentIds:[...selectedStudents], diligencePoints:dp, exp:xp, reason })
-  });
-  if (res) { alert(res.message); loadStats(); }
+  
+  // 显示loading状态
+  const btn = document.querySelector('.btn-grant');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> 发放中...';
+  btn.disabled = true;
+  
+  try {
+    const res = await api('/api/gm/grant', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ studentIds:[...selectedStudents], diligencePoints:dp, exp:xp, reason })
+    });
+    if (res) { 
+      alert(res.message); 
+      loadStats();  // 刷新统计和学生列表（看到勤学点/经验值更新）
+    }
+  } catch(e) {
+    alert('发放失败：' + e.message);
+  } finally {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }
 }
 
 // 删除学生账号（含所有数据）

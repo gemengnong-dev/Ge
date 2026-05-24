@@ -149,6 +149,13 @@
         <div class="gm-desc">智能出题·教案生成</div>
       </a>
     </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-homework.html" class="btn-gm-card" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:rgba(59,130,246,0.4);height:100%;">
+        <div class="gm-icon">📝</div>
+        <div class="gm-title" style="color:#60a5fa;">作业管理</div>
+        <div class="gm-desc">布置作业·查看提交</div>
+      </a>
+    </div>
   </div>
 
   <!-- 我的班级 -->
@@ -406,7 +413,7 @@ async function submitQuickReward() {
   if (!dp && !exp) return alert('请设置奖励数量');
   const res = await api('/api/gm/grant', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:xp, reason })
+    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:exp, reason })
   });
   if (res) { alert(res.message + (res.note||'')); closeQuickReward(); }
 }
@@ -479,7 +486,7 @@ async function submitGroupReward() {
   if (!dp && !exp) return alert('请设置奖励数量');
   const res = await api('/api/gm/grant', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:xp, reason })
+    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:exp, reason })
   });
   if (res) { alert(res.message); closeGroupReward(); }
 }

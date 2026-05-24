@@ -93,6 +93,13 @@
       color: #fff;
       border-bottom-right-radius: 4px;
     }
+    .msg-bubble img.chat-img {
+      max-width: 200px;
+      max-height: 200px;
+      border-radius: 10px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
     .msg-avatar {
       width: 34px; height: 34px;
       border-radius: 50%;
@@ -152,11 +159,10 @@
     }
     .input-area textarea:focus { border-color: #6c5ce7; }
     .input-area textarea::placeholder { color: #666; }
-    .send-btn {
+    .send-btn, .img-btn {
       width: 42px; height: 42px;
       border-radius: 50%;
       border: none;
-      background: linear-gradient(135deg, #6c5ce7, #a55eea);
       color: #fff;
       font-size: 18px;
       cursor: pointer;
@@ -164,8 +170,50 @@
       flex-shrink: 0;
       transition: transform 0.2s, opacity 0.2s;
     }
+    .img-btn {
+      background: rgba(108,92,231,0.25);
+      border: 1px solid rgba(108,92,231,0.35);
+    }
+    .img-btn:hover { background: rgba(108,92,231,0.4); transform: scale(1.08); }
+    .send-btn {
+      background: linear-gradient(135deg, #6c5ce7, #a55eea);
+    }
     .send-btn:hover { transform: scale(1.08); }
     .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* 图片预览区 */
+    .image-preview {
+      display: none;
+      padding: 8px 16px;
+      background: rgba(0,0,0,0.15);
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .image-preview-inner {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .image-preview img {
+      width: 60px; height: 60px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid rgba(108,92,231,0.5);
+    }
+    .image-preview .remove-img {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,82,82,0.8);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .image-preview .model-hint {
+      color: #ffd54f;
+      font-size: 0.75rem;
+      margin-left: 8px;
+    }
 
     /* 打字动画 */
     .typing-indicator {
@@ -218,7 +266,11 @@
   <div class="main-area">
     <!-- 宠物信息 -->
     <div class="pet-header">
-      <!-- 动态角色 -->
+      <!-- 宠物图片（优先显示） -->
+      <div id="petImageContainer" style="display:none;">
+        <img id="petAvatarImg" class="pet-avatar" src="" alt="宠物头像">
+      </div>
+      <!-- 动态角色（降级显示） -->
       <div class="dynamic-character" id="dynamicChar" style="display:inline-block;position:relative;width:100px;height:120px;">
         <!-- 光环 -->
         <div class="char-glow" id="charGlow" style="position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:90px;height:100px;border-radius:50%;border:2px solid;opacity:0.5;"></div>
@@ -270,7 +322,8 @@
             • 单词的意思和用法<br>
             • 语法问题<br>
             • 让我帮你造句<br>
-            • 学习方法建议<br><br>
+            • 学习方法建议<br>
+            • 📷 <strong>发图片给我看</strong>（点击左下角相机按钮）<br><br>
             随便聊，我随时在！✨
           </div>
         </div>
@@ -294,8 +347,21 @@
         <button class="quick-btn" onclick="askQuick('我英语总是记不住单词，有什么好办法？')">💡 学习建议</button>
       </div>
 
+      <!-- 图片预览 -->
+      <div class="image-preview" id="imagePreview">
+        <div class="image-preview-inner">
+          <img id="previewImg" src="" alt="预览">
+          <button class="remove-img" onclick="removeImage()" title="移除图片"><i class="bi bi-x"></i></button>
+          <span class="model-hint">📸 将切换识图模型回答</span>
+        </div>
+      </div>
+
       <!-- 输入框 -->
       <div class="input-area">
+        <input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageSelect(event)">
+        <button class="img-btn" id="imgBtn" onclick="document.getElementById('imageInput').click()" title="发送图片">
+          <i class="bi bi-camera-fill"></i>
+        </button>
         <textarea id="msgInput" placeholder="输入你的问题..." rows="1" onkeydown="handleKey(event)"></textarea>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()">
           <i class="bi bi-send-fill"></i>
@@ -314,9 +380,10 @@
 
   <script src="/js/auth.js"></script>
   <script>
-    const API_BASE = '/api/ai';
+    const API_BASE = '/api/ollama';
     let chatHistory = [];
     let petData = null;
+    let pendingImage = null; // base64 图片数据
 
     // 从URL获取token
     function getToken() {
@@ -340,11 +407,27 @@
         const data = await resp.json();
         if (data.pet) {
           petData = data.pet;
-          document.getElementById('petName').textContent = data.pet.name || '未命名';
+          document.getElementById('petName').textContent = data.pet.name || data.pet.species || '未命名';
           document.getElementById('petInfo').textContent = `Lv.${data.pet.level} · ${data.pet.rarity}`;
           
-          // 更新动态角色样式
-          updateDynamicChar(data.pet.rarity, data.pet.name);
+          // 尝试显示宠物图片，失败则降级到动态角色
+          if (data.pet.species) {
+            const imgName = data.pet.species.toLowerCase().replace(/ /g, '_') + '.png';
+            const petImg = document.getElementById('petAvatarImg');
+            const petContainer = document.getElementById('petImageContainer');
+            petImg.className = `pet-avatar ${data.pet.rarity || 'N'}`;
+            petImg.src = `/images/pets/${imgName}`;
+            petImg.onerror = function() {
+              this.style.display = 'none';
+              document.getElementById('dynamicChar').style.display = 'inline-block';
+              updateDynamicChar(data.pet.rarity, data.pet.name);
+            };
+            petContainer.style.display = 'block';
+            document.getElementById('dynamicChar').style.display = 'none';
+            updateDynamicChar(data.pet.rarity, data.pet.name);
+          } else {
+            updateDynamicChar(data.pet.rarity, data.pet.name);
+          }
         } else {
           document.getElementById('petName').textContent = '小灵（默认）';
           document.getElementById('petInfo').textContent = 'Lv.1 · N';
@@ -373,44 +456,67 @@
         textarea.style.height = 'auto';
         textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
       });
-
-      // 获取开场白并显示
-      const petName = petData?.name || '小灵';
-      const petRarity = petData?.rarity || 'N';
-      const welcomeMsg = getWelcomeMessage(petName, petRarity);
-      addMessage(welcomeMsg, 'ai');
     }
 
-    // 根据宠物获取开场白
-    function getWelcomeMessage(name, rarity) {
-      const welcomes = {
-        'N': `你好！我是${name}，很高兴认识你！🦄\n\n我可以帮你背单词、解答语法问题，快来问我吧~`,
-        'R': `你好呀！我是${name}，以后就是你的学习伙伴啦~ 📚\n\n有什么不懂的随时问我，我会耐心帮你解答的！`,
-        'SR': `你好！我是${name}，你的英语学习助手。📖\n\n有什么单词、语法或者学习上的问题都可以问我，让我们一起进步！`,
-        'SSR': `你好。我是${name}。✨\n\n我会辅佐你学好英语。有问题尽管问，我会尽力帮你解答。`,
-        'UR': `${name}。🔮\n\n你我之间的羁绊，将从这里开始。有任何疑问，尽管开口。`
+    // 图片选择处理
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // 限制大小 4MB
+      if (file.size > 4 * 1024 * 1024) {
+        alert('图片不能超过 4MB');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pendingImage = e.target.result; // base64 data URL
+        document.getElementById('previewImg').src = pendingImage;
+        document.getElementById('imagePreview').style.display = 'block';
       };
-      return welcomes[rarity] || welcomes['N'];
+      reader.readAsDataURL(file);
     }
 
-    function getPetEmoji(rarity) {
-      const map = { 'N': '🐣', 'R': '🦊', 'SR': '🐺', 'SSR': '🦁', 'UR': '🐉' };
-      return map[rarity] || '🐣';
+    // 移除图片
+    function removeImage() {
+      pendingImage = null;
+      document.getElementById('imagePreview').style.display = 'none';
+      document.getElementById('imageInput').value = '';
     }
 
     // 发送消息
     async function sendMessage() {
       const input = document.getElementById('msgInput');
       const text = input.value.trim();
-      if (!text) return;
+      if (!text && !pendingImage) return;
 
-      // 清空输入框
+      // 显示用户消息（纯文字或带图片）
+      let displayText = text || '📷 [图片]';
+      addMessage(displayText, 'user', pendingImage);
+      
+      // 清空输入
       input.value = '';
       input.style.height = 'auto';
-
-      // 显示用户消息
-      addMessage(text, 'user');
       
+      // 准备发送的数据
+      const requestBody = {
+        message: text || '请描述这张图片的内容',
+        petName: petData?.name,
+        petRarity: petData?.rarity,
+        petLevel: petData?.level,
+        history: chatHistory
+      };
+      
+      // 有图片则附带
+      if (pendingImage) {
+        requestBody.images = [pendingImage];
+        const img = pendingImage;
+        removeImage(); // 清除预览
+        pendingImage = img; // 暂存用于记录历史
+      }
+
       // 显示打字中
       showTyping(true);
 
@@ -422,13 +528,7 @@
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({
-            message: text,
-            petName: petData?.name,
-            petRarity: petData?.rarity,
-            petLevel: petData?.level,
-            history: chatHistory
-          })
+          body: JSON.stringify(requestBody)
         });
 
         const data = await resp.json();
@@ -438,14 +538,22 @@
           addMessage(`⚠️ ${data.error}`, 'ai');
         } else if (data.reply) {
           addMessage(data.reply, 'ai');
-          chatHistory.push({ role: 'user', content: text });
+          
+          // 记录历史（图片不存入历史，避免历史过大）
+          chatHistory.push({ role: 'user', content: text || '[图片提问]' });
           chatHistory.push({ role: 'assistant', content: data.reply });
+        }
+
+        // 如果用了识图模型，显示提示
+        if (data.hasImage && data.model) {
+          console.log('使用识图模型:', data.model);
         }
       } catch (err) {
         showTyping(false);
         addMessage('❌ 网络错误，请检查网络后重试', 'ai');
       }
 
+      pendingImage = null;
       scrollToBottom();
     }
 
@@ -456,15 +564,19 @@
     }
 
     // 添加消息到聊天区
-    function addMessage(text, role) {
+    function addMessage(text, role, imageData) {
       const container = document.getElementById('chatMessages');
       const row = document.createElement('div');
       row.className = `msg-row ${role}`;
 
       const avatarIcon = role === 'ai' ? '🤖' : '👤';
+      let imgHtml = '';
+      if (imageData) {
+        imgHtml = `<img class="chat-img" src="${imageData}" alt="用户图片" onclick="window.open(this.src,'_blank')">`;
+      }
       row.innerHTML = `
         <div class="msg-avatar">${avatarIcon}</div>
-        <div class="msg-bubble">${formatText(text)}</div>
+        <div class="msg-bubble">${formatText(text)}${imgHtml}</div>
       `;
       container.appendChild(row);
       
