@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作文批改 · 提交作文</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #f0f4ff 0%, #e8eeff 100%); min-height:100vh; color:#2c3e50; }
+.nav { background: linear-gradient(135deg, #4a6cf7, #396afc); color:#fff; padding:16px 24px; display:flex; align-items:center; gap:16px; box-shadow:0 2px 12px rgba(74,108,247,0.3); }
+.nav h1 { font-size:20px; font-weight:600; }
+.nav a { color:rgba(255,255,255,0.85); text-decoration:none; font-size:14px; padding:6px 14px; border-radius:6px; background:rgba(255,255,255,0.15); }
+.container { max-width:700px; margin:24px auto; padding:0 16px; }
+.card { background:#fff; border-radius:14px; padding:24px; margin-bottom:16px; box-shadow:0 2px 16px rgba(0,0,0,0.06); }
+.card h2 { font-size:18px; margin-bottom:16px; color:#396afc; }
+.assignment-select { margin-bottom:20px; }
+.assignment-select label { font-size:13px; font-weight:600; color:#5a6a7e; display:block; margin-bottom:6px; }
+.assignment-select select { width:100%; padding:10px 14px; border:2px solid #e0e5ee; border-radius:8px; font-size:14px; outline:none; }
+.assignment-select select:focus { border-color:#4a6cf7; }
+.upload-zone { border:3px dashed #c8d6f7; border-radius:14px; padding:48px 24px; text-align:center; cursor:pointer; transition:.2s; position:relative; }
+.upload-zone:hover, .upload-zone.has-file { border-color:#4a6cf7; background:#f8faff; }
+.upload-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.upload-icon { font-size:48px; margin-bottom:12px; }
+.upload-text { font-size:15px; color:#5a6a7e; margin-bottom:8px; }
+.upload-hint { font-size:12px; color:#95a5b8; }
+.camera-btn { margin-top:12px; }
+.preview { margin-top:16px; text-align:center; display:none; }
+.preview img { max-width:100%; max-height:400px; border-radius:10px; border:2px solid #eef1f8; }
+.btn { padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; transition:.2s; }
+.btn-primary { background:linear-gradient(135deg,#4a6cf7,#396afc); color:#fff; width:100%; margin-top:16px; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(74,108,247,0.35); }
+.btn-primary:disabled { background:#bdc3d8; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-secondary { background:#f0f3fa; color:#4a6cf7; }
+.btn-danger { background:#fff0f0; color:#e74c3c; }
+.loader { display:inline-block; width:16px; height:16px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin .6s linear infinite; margin-right:8px; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.status-bar { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:8px; margin-top:16px; font-size:13px; }
+.status-processing { background:#fff3e0; color:#e67e22; }
+.status-success { background:#e8f5e9; color:#27ae60; }
+.status-error { background:#ffebee; color:#c62828; }
+.ocr-editor { margin-top:16px; }
+.ocr-editor label { font-size:13px; font-weight:600; color:#5a6a7e; display:block; margin-bottom:6px; }
+.ocr-editor textarea {
+  width:100%; min-height:150px; padding:12px; border:2px solid #e0e5ee; border-radius:8px;
+  font-size:14px; font-family: 'Georgia', 'Times New Roman', serif; line-height:1.6; outline:none; resize:vertical;
+}
+.ocr-editor textarea:focus { border-color:#4a6cf7; }
+.grading-result { margin-top:16px; }
+.feedback-content { background:#f8f9fc; border-radius:8px; padding:16px; white-space:pre-wrap; font-size:13px; line-height:1.7; max-height:500px; overflow-y:auto; }
+.score-display { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+.score-item { background:#e8f0ff; padding:8px 14px; border-radius:8px; font-weight:600; font-size:14px; }
+.score-item .val { color:#396afc; font-size:18px; }
+.empty { text-align:center; padding:40px 20px; color:#95a5b8; }
+.empty .icon { font-size:48px; margin-bottom:12px; }
+.action-row { display:flex; gap:8px; margin-top:16px; }
+.action-row .btn { width:auto; margin-top:0; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <h1>📸 提交作文</h1>
+  <a href="student-farm.html" id="backLink">← 返回面板</a>
+  <a href="essay-results.html" style="background:rgba(255,255,255,0.22)">📊 我的批改</a>
+</div>
+
+<div class="container">
+  <!-- 选择作文作业 -->
+  <div class="card" id="selectCard">
+    <h2>📝 选择作文</h2>
+    <div class="assignment-select">
+      <label>选择要提交的作文题目</label>
+      <select id="assignmentSelect"><option value="">加载中...</option></select>
+    </div>
+    <div id="assignmentInfo" style="display:none; background:#f8f9fc; border-radius:8px; padding:14px; font-size:13px; line-height:1.6;">
+      <strong id="assignmentTitle"></strong>
+      <p id="assignmentPrompt" style="color:#5a6a7e; margin-top:4px;"></p>
+      <span id="assignmentMeta" style="font-size:11px; color:#95a5b8;"></span>
+    </div>
+  </div>
+
+  <!-- 拍照/上传 -->
+  <div class="card" id="uploadCard">
+    <h2>📸 拍照 / 上传手写作文</h2>
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📷</div>
+      <div class="upload-text">点击拍照或选择图片</div>
+      <div class="upload-hint">支持 JPG、PNG、WebP，最多 10MB</div>
+      <input type="file" id="fileInput" accept="image/*" capture="environment">
+    </div>
+    <div class="preview" id="preview">
+      <img id="previewImg" src="" alt="预览">
+    </div>
+    <button class="btn btn-primary" id="submitBtn" disabled onclick="submitEssay()">
+      提交作文
+    </button>
+  </div>
+
+  <!-- OCR 状态 & 编辑 -->
+  <div class="card" id="ocrCard" style="display:none;">
+    <h2>🔍 文字识别</h2>
+    <div id="ocrStatus"></div>
+    <div class="ocr-editor" id="ocrEditor" style="display:none;">
+      <label>识别结果（请检查并修改错误，确认后 AI 将开始批改）</label>
+      <textarea id="ocrText"></textarea>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="confirmOCR()">✅ 确认无误，开始批改</button>
+        <button class="btn btn-secondary" onclick="retryOCR()">🔄 重新识别</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 批改结果 -->
+  <div class="card" id="resultCard" style="display:none;">
+    <h2>📊 批改结果</h2>
+    <div id="gradingResult"></div>
+  </div>
+</div>
+
+<script>
+const TOKEN_KEY = 'token';
+let currentAssignmentId = null;
+let currentSubmissionId = null;
+let pollingTimer = null;
+
+function getToken() {
+  const tk = localStorage.getItem(TOKEN_KEY) || localStorage.getItem('FARM_TOKEN') || '';
+  try {
+    const s = JSON.parse(localStorage.getItem('session') || '{}');
+    return tk || s.token || '';
+  } catch(e) { return tk; }
+}
+
+async function api(path, opts = {}) {
+  const headers = { 'Authorization': 'Bearer ' + getToken() };
+  if (opts.body && !(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(path, { headers, ...opts });
+  if (res.status === 401) { alert('登录已过期'); window.location.href = 'login.html'; return null; }
+  return res;
+}
+
+// 加载作文列表
+async function loadAssignments() {
+  const res = await api('/api/essay/assignments');
+  if (!res) return;
+  const essays = await res.json();
+  const sel = document.getElementById('assignmentSelect');
+  if (!essays.length) {
+    sel.innerHTML = '<option value="">暂无可提交的作文</option>';
+    return;
+  }
+  sel.innerHTML = '<option value="">请选择作文题目...</option>';
+  essays.forEach(e => {
+    const label = e.my_submission_count > 0 ? `[已提交] ${e.title}` : e.title;
+    sel.innerHTML += `<option value="${e.id}" data-info='${JSON.stringify(e).replace(/'/g, "&#39;")}'>${label}</option>`;
+  });
+}
+
+// 选择作文后显示详情
+document.getElementById('assignmentSelect').addEventListener('change', function() {
+  const opt = this.selectedOptions[0];
+  const infoEl = document.getElementById('assignmentInfo');
+  if (!this.value) { infoEl.style.display = 'none'; currentAssignmentId = null; updateSubmitBtn(); return; }
+
+  const info = JSON.parse(opt.getAttribute('data-info') || '{}');
+  currentAssignmentId = parseInt(this.value);
+  infoEl.style.display = 'block';
+  document.getElementById('assignmentTitle').textContent = info.title;
+  document.getElementById('assignmentPrompt').textContent = info.prompt || '无写作提示';
+  document.getElementById('assignmentMeta').innerHTML = `
+    满分: ${info.max_score || 25} | 
+    ${info.word_limit ? '字数: ' + info.word_limit + ' | ' : ''}
+    ${info.due_date ? '截止: ' + new Date(info.due_date+'Z').toLocaleString('zh-CN') : '无截止日期'}
+    ${info.my_status ? ' | 状态: ' + info.my_status : ''}
+  `;
+
+  // 检查是否已有提交
+  checkExistingSubmission();
+  updateSubmitBtn();
+});
+
+// 检查已有提交
+async function checkExistingSubmission() {
+  if (!currentAssignmentId) return;
+  const res = await api('/api/essay/my-submission/' + currentAssignmentId);
+  if (!res) return;
+  const sub = await res.json();
+  if (sub) {
+    currentSubmissionId = sub.id;
+    // 根据状态显示不同内容
+    if (sub.status === 'graded') {
+      showGradingResult(sub);
+      document.getElementById('ocrCard').style.display = 'none';
+    } else if (sub.status === 'ocr_done') {
+      document.getElementById('ocrCard').style.display = 'block';
+      document.getElementById('ocrText').value = sub.ocr_text || '';
+      document.getElementById('ocrEditor').style.display = 'block';
+      document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-success">✅ 识别完成（引擎: ${sub.ocr_engine}, 置信度: ${(sub.ocr_confidence*100).toFixed(0)}%）。请检查并确认。</div>`;
+    } else if (sub.status === 'ocr_processing' || sub.status === 'grading') {
+      document.getElementById('ocrCard').style.display = 'block';
+      document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-processing"><span class="loader"></span> ${sub.status === 'ocr_processing' ? '正在识别文字...' : 'AI正在批改...'}</div>`;
+      startPolling();
+    } else if (sub.status === 'failed' || sub.status === 'grading_failed') {
+      document.getElementById('ocrCard').style.display = 'block';
+      document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-error">❌ 处理失败，请重新提交</div>`;
+    }
+    // 显示已有图片
+    if (sub.image_path) {
+      document.getElementById('preview').style.display = 'block';
+      document.getElementById('previewImg').src = sub.image_path;
+      document.getElementById('submitBtn').disabled = true;
+    }
+  }
+}
+
+// 文件选择
+document.getElementById('fileInput').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { alert('图片不能超过10MB'); return; }
+  document.getElementById('uploadZone').classList.add('has-file');
+  document.getElementById('preview').style.display = 'block';
+  document.getElementById('previewImg').src = URL.createObjectURL(file);
+  updateSubmitBtn();
+});
+
+function updateSubmitBtn() {
+  const hasFile = document.getElementById('fileInput').files.length > 0;
+  document.getElementById('submitBtn').disabled = !(currentAssignmentId && hasFile);
+}
+
+// 提交作文
+async function submitEssay() {
+  if (!currentAssignmentId) { alert('请选择作文题目'); return; }
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) { alert('请拍照或选择图片'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> 提交中...';
+
+  const formData = new FormData();
+  formData.append('assignmentId', currentAssignmentId);
+  formData.append('essayImage', file);
+
+  try {
+    const res = await api('/api/essay/submit', { method: 'POST', body: formData });
+    if (!res) { btn.disabled = false; btn.textContent = '提交作文'; return; }
+    const data = await res.json();
+    if (data.error) { alert('提交失败: ' + data.error); btn.disabled = false; btn.textContent = '提交作文'; return; }
+
+    currentSubmissionId = data.submissionId;
+    // 显示OCR状态
+    document.getElementById('ocrCard').style.display = 'block';
+    document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-processing"><span class="loader"></span> ${data.message}</div>`;
+    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('ocrEditor').style.display = 'none';
+    btn.textContent = '已提交';
+    startPolling();
+  } catch(e) {
+    alert('网络错误: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = '提交作文';
+  }
+}
+
+// 轮询状态
+function startPolling() {
+  clearInterval(pollingTimer);
+  pollingTimer = setInterval(async () => {
+    if (!currentSubmissionId) { clearInterval(pollingTimer); return; }
+    const res = await api('/api/essay/feedback/' + currentSubmissionId);
+    if (!res) { clearInterval(pollingTimer); return; }
+    const sub = await res.json();
+    if (!sub) return;
+
+    if (sub.status === 'ocr_done') {
+      clearInterval(pollingTimer);
+      document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-success">✅ 识别完成（引擎: ${sub.ocr_engine}, 置信度: ${(sub.ocr_confidence*100).toFixed(0)}%）。请检查并确认。</div>`;
+      document.getElementById('ocrText').value = sub.ocr_text || '';
+      document.getElementById('ocrEditor').style.display = 'block';
+    } else if (sub.status === 'graded') {
+      clearInterval(pollingTimer);
+      document.getElementById('ocrCard').style.display = 'none';
+      showGradingResult(sub);
+    } else if (sub.status === 'failed' || sub.status === 'grading_failed') {
+      clearInterval(pollingTimer);
+      document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-error">❌ 处理失败: ${sub.ocr_text || '未知错误'}</div>`;
+    }
+  }, 2000);
+}
+
+// 确认OCR文本并触发批改
+async function confirmOCR() {
+  const text = document.getElementById('ocrText').value.trim();
+  if (!text) { alert('请至少输入一些内容'); return; }
+
+  document.getElementById('ocrEditor').style.display = 'none';
+  document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-processing"><span class="loader"></span> AI正在批改作文...</div>`;
+
+  try {
+    const res = await api('/api/essay/confirm-ocr/' + currentSubmissionId, {
+      method: 'POST',
+      body: JSON.stringify({ correctedText: text })
+    });
+    if (!res) return;
+    startPolling();
+  } catch(e) {
+    alert('操作失败: ' + e.message);
+  }
+}
+
+// 重新OCR
+async function retryOCR() {
+  if (!currentAssignmentId) return;
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) { alert('请重新选择图片'); return; }
+  document.getElementById('ocrEditor').style.display = 'none';
+  document.getElementById('ocrStatus').innerHTML = `<div class="status-bar status-processing"><span class="loader"></span> 重新提交中...</div>`;
+  await submitEssay();
+}
+
+// 显示批改结果
+function showGradingResult(sub) {
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('gradingResult').innerHTML = `
+    <div class="score-display">
+      ${sub.total_score != null ? `<div class="score-item">总分 <span class="val">${sub.total_score}</span></div>` : ''}
+      ${sub.content_score != null ? `<div class="score-item">内容 <span class="val">${sub.content_score}</span></div>` : ''}
+      ${sub.language_score != null ? `<div class="score-item">语言 <span class="val">${sub.language_score}</span></div>` : ''}
+      ${sub.structure_score != null ? `<div class="score-item">结构 <span class="val">${sub.structure_score}</span></div>` : ''}
+    </div>
+    <div class="feedback-content">${sub.feedback || '暂无批改结果'}</div>
+    ${sub.ocr_text ? `<div style="margin-top:12px;font-size:12px;color:#95a5b8;">OCR引擎: ${sub.ocr_engine} | 置信度: ${(sub.ocr_confidence*100).toFixed(0)}%</div>` : ''}
+  `;
+}
+
+// 初始化
+(async function init() {
+  const token = getToken();
+  if (!token) { window.location.href = 'login.html'; return; }
+  try {
+    const res = await api('/api/auth/me');
+    if (!res) return;
+    const user = await res.json();
+    if (user.role !== 'student') { alert('仅学生可访问'); window.location.href = 'login.html'; return; }
+    // 设置返回链接
+    const backLink = document.getElementById('backLink');
+    const savedRole = localStorage.getItem('userRole');
+    backLink.href = (savedRole === 'teacher') ? 'admin.html' : 'student-farm.html';
+    await loadAssignments();
+  } catch(e) {
+    window.location.href = 'login.html';
+  }
+})();
+</script>
+</body>
+</html>

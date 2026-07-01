@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师控制台</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      color: #e8e8e8;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #1a1a3e, #2d1b69);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 0;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+    .card-modern {
+      background: rgba(30,30,60,0.7);
+      border: 1px solid rgba(108,92,231,0.15);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card-modern:hover { border-color: rgba(108,92,231,0.4); transform: translateY(-1px); }
+    .card-title-sm { font-size: 1rem; font-weight: 600; color: #c4b5fd; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .btn-primary-custom {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-primary-custom:hover { opacity: 0.85; color: #fff; }
+    .btn-gm-card {
+      background: linear-gradient(135deg, rgba(243,156,18,0.15), rgba(231,76,60,0.15));
+      border: 1px solid rgba(243,156,18,0.35);
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      text-decoration: none !important;
+      color: inherit;
+      display: block;
+      transition: all 0.25s;
+      height: 100%;
+    }
+    .btn-gm-card:hover { border-color: rgba(243,156,18,0.6); background: linear-gradient(135deg, rgba(243,156,18,0.22), rgba(231,76,60,0.22)); transform: translateY(-2px); }
+    .gm-icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .gm-title { font-size: 1.1rem; font-weight: 700; color: #f39c12; margin-bottom: 4px; }
+    .gm-desc { font-size: 0.82rem; color: #999; }
+    .class-item {
+      background: rgba(30,30,60,0.5);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .class-name { font-size: 1.05rem; font-weight: 600; color: #fff; }
+    .class-code { font-size: 0.85rem; color: #888; margin-top: 2px; }
+    .class-code strong { color: #f39c12; font-family: monospace; letter-spacing: 1px; }
+    .section-title { font-size: 1.15rem; font-weight: 700; color: #fff; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .form-control-dark {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #e8e8e8;
+      border-radius: 8px;
+      padding: 9px 14px;
+    }
+    .form-control-dark::placeholder { color: #666; }
+    .form-control-dark:focus { border-color: #6c5ce7; outline: none; box-shadow: 0 0 0 3px rgba(108,92,231,0.15); }
+    .hint-text { font-size: 0.84rem; color: #4ade80; margin-top: 8px; }
+    .btn-logout {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #bbb;
+      border-radius: 8px;
+      padding: 5px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+  </style>
+</head>
+
+
+<!-- 顶部导航 -->
+<div class="topbar">
+  <div class="container d-flex justify-content-between align-items-center">
+    <span class="brand"><i bi bi-mortarboard-fill></i> 教师控制台</span>
+    <button class="btn-logout" onclick="logout()">退出登录</button>
+  </div>
+</div>
+
+<div class="container mt-4" style="max-width:1000px;">
+  <!-- 功能入口区 - 横排6卡片（自适应换行） -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-gm.html" class="btn-gm-card" style="height:100%;">
+        <div class="gm-icon">👑</div>
+        <div class="gm-title">GM 积分管理</div>
+        <div class="gm-desc">批量发放勤学点/经验值</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-picker.html" class="btn-gm-card" style="background:linear-gradient(135deg,#fc4a1a,#f7b733);border-color:rgba(252,74,26,0.35);height:100%;">
+        <div class="gm-icon">🎲</div>
+        <div class="gm-title" style="color:#f7b733;">随机点名</div>
+        <div class="gm-desc">随机抽取·即时奖励</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="#" class="btn-gm-card" onclick="openQuickReward();return false;" style="background:linear-gradient(135deg,#667eea,#764ba2);border-color:rgba(102,126,234,0.35);height:100%;">
+        <div class="gm-icon">⚡</div>
+        <div class="gm-title" style="color:#667eea;">快速奖励</div>
+        <div class="gm-desc">举手发言·课堂表现</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="#" class="btn-gm-card" onclick="openGroupReward();return false;" style="background:linear-gradient(135deg,#11998e,#38ef7d);border-color:rgba(17,153,142,0.35);height:100%;">
+        <div class="gm-icon">🏆</div>
+        <div class="gm-title" style="color:#38ef7d;">小组/全班奖</div>
+        <div class="gm-desc">小组竞赛·全勤奖励</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-grades.html" class="btn-gm-card" style="background:linear-gradient(135deg,#11998e,#38ef7d);border-color:rgba(17,153,142,0.35);height:100%;">
+        <div class="gm-icon">📊</div>
+        <div class="gm-title" style="color:#38ef7d;">成绩管理</div>
+        <div class="gm-desc">录入成绩·Excel导入</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-ai-assistant.html" class="btn-gm-card" style="background:linear-gradient(135deg,rgba(108,92,231,0.2),rgba(165,94,234,0.2));border-color:rgba(108,92,234,0.4);height:100%;">
+        <div class="gm-icon">🤖</div>
+        <div class="gm-title" style="color:#a78bfa;">AI 备课助手</div>
+        <div class="gm-desc">智能出题·教案生成</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-homework.html" class="btn-gm-card" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:rgba(59,130,246,0.4);height:100%;">
+        <div class="gm-icon">📝</div>
+        <div class="gm-title" style="color:#60a5fa;">作业管理</div>
+        <div class="gm-desc">布置作业·查看提交</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="essay.html" class="btn-gm-card" style="background:linear-gradient(135deg,#8b5cf6,#6366f1);border-color:rgba(139,92,246,0.4);height:100%;">
+        <div class="gm-icon">✍️</div>
+        <div class="gm-title" style="color:#a78bfa;">作文批改</div>
+        <div class="gm-desc">发布作文·AI批改·查看反馈</div>
+      </a>
+    </div>
+    <div class="col-md-3 col-sm-4 col-6">
+      <a href="/teacher-rewards.html" class="btn-gm-card" style="background:linear-gradient(135deg,#F093FB,#F5576C);border-color:rgba(240,147,251,0.4);height:100%;">
+        <div class="gm-icon">🎁</div>
+        <div class="gm-title" style="color:#F5576C;">奖励台账</div>
+        <div class="gm-desc">奖励记录·台账查询</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- 我的班级 -->
+  <div class="card-modern">
+    <div class="card-title-sm"><i class="bi bi-people-fill"></i> 我的班级</div>
+    <div id="classList"></div>
+  </div>
+
+  <!-- 班级成员列表 -->
+  <div id="memberList" class="mt-3"></div>
+</div>
+
+<!-- ========== 快速奖励弹窗 ========== -->
+<div id="quickRewardModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:9999;justify-content:center;align-items:center;">
+  <div style="background:linear-gradient(160deg,#1a1a3e,#16213e);border:1px solid rgba(102,126,234,0.3);border-radius:16px;padding:24px;max-width:480px;width:90%;max-height:80vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="margin:0;font-size:1.1rem;color:#667eea;"><i class="bi bi-lightning-fill"></i> 快速课堂奖励</h3>
+      <button onclick="closeQuickReward()" style="background:none;border:none;color:#888;font-size:1.4rem;cursor:pointer;">&times;</button>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">选择班级</label>
+      <select class="form-control-dark" id="qrClassSelect" onchange="loadQRStudents()"></select>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">选择学生（可多选）</label>
+      <div id="qrStudentList" style="max-height:200px;overflow-y:auto;"></div>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:8px;">奖励类型（快捷按钮）</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="qrQuickBtns">
+        <button type="button" class="btn-tool" style="background:rgba(102,126,234,0.2);border-color:rgba(102,126,234,0.5);color:#667eea;" onclick="setQRReward(2,0,'举手发言')">🙋 举手发言 +2dp</button>
+        <button type="button" class="btn-tool" style="background:rgba(102,126,234,0.2);border-color:rgba(102,126,234,0.5);color:#667eea;" onclick="setQRReward(3,0,'回答正确')">✅ 回答正确 +3dp</button>
+        <button type="button" class="btn-tool" style="background:rgba(102,126,234,0.2);border-color:rgba(102,126,234,0.5);color:#667eea;" onclick="setQRReward(5,0,'表现优秀')">⭐ 表现优秀 +5dp</button>
+        <button type="button" class="btn-tool" style="background:rgba(56,239,125,0.15);border-color:rgba(56,239,125,0.4);color:#38ef7d;" onclick="setQRReward(0,10,'积极互动')">💬 积极互动 +10exp</button>
+        <button type="button" class="btn-tool" style="background:rgba(251,191,36,0.15);border-color:rgba(251,191,36,0.4);color:#fbbf24;" onclick="setQRReward(3,5,'综合优秀')">🏅 综合优秀 +3dp+5exp</button>
+        <button type="button" class="btn-tool" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:#ef4444;" onclick="setQRReward(-2,0,'违纪扣分')">⚠️ 违纪 -2dp</button>
+      </div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">勤学点</label>
+        <input type="number" class="form-control-dark" id="qrDP" value="0">
+      </div>
+      <div class="col-6">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">经验值</label>
+        <input type="number" class="form-control-dark" id="qrEXP" value="0">
+      </div>
+    </div>
+    <div class="mb-3">
+      <input type="text" class="form-control-dark" id="qrReason" placeholder="奖励原因（可选）" style="width:100%;">
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-grant" style="flex:1;padding:10px;" onclick="submitQuickReward()"><i class="bi bi-send-fill"></i> 发放奖励</button>
+      <button class="btn-logout" style="padding:10px 20px;" onclick="closeQuickReward()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 小组/全班奖励弹窗 ========== -->
+<div id="groupRewardModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:9999;justify-content:center;align-items:center;">
+  <div style="background:linear-gradient(160deg,#1a1a3e,#16213e);border:1px solid rgba(56,239,125,0.3);border-radius:16px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="margin:0;font-size:1.1rem;color:#38ef7d;"><i class="bi bi-people-fill"></i> 小组 / 全班奖励</h3>
+      <button onclick="closeGroupReward()" style="background:none;border:none;color:#888;font-size:1.4rem;cursor:pointer;">&times;</button>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">选择班级</label>
+      <select class="form-control-dark" id="grClassSelect" onchange="loadGRInfo()"></select>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:8px;">预设场景</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="grQuickBtns">
+        <button type="button" class="btn-tool" style="background:rgba(56,239,125,0.2);border-color:rgba(56,239,125,0.5);color:#38ef7d;" onclick="setGRReward('all',3,0,'全勤奖励')">📋 全班全勤 +3dp/人</button>
+        <button type="button" class="btn-tool" style="background:rgba(56,239,125,0.2);border-color:rgba(56,239,125,0.5);color:#38ef7d;" onclick="setGRReward('all',5,0,'作业优秀')">📝 全班作业优秀 +5dp/人</button>
+        <button type="button" class="btn-tool" style="background:rgba(251,191,36,0.2);border-color:rgba(251,191,36,0.5);color:#fbbf24;" onclick="setGRReward('all',10,0,'考试进步')">📈 考试进步 +10dp/人</button>
+        <button type="button" class="btn-tool" style="background:rgba(108,92,231,0.2);border-color:rgba(108,92,231,0.5);color:#a78bfa;" onclick="setGRReward('group',5,0,'小组竞赛第1名')">🥇 小组第1名 +5dp/人</button>
+        <button type="button" class="btn-tool" style="background:rgba(192,192,192,0.2);border-color:rgba(192,192,192,0.5);color:#ccc;" onclick="setGRReward('group',3,0,'小组竞赛第2名')">🥈 小组第2名 +3dp/人</button>
+        <button type="button" class="btn-tool" style="background:rgba(205,127,50,0.2);border-color:rgba(205,127,50,0.5);color:#cd7f32;" onclick="setGRReward('group',2,0,'小组竞赛第3名')">🥉 小组第3名 +2dp/人</button>
+      </div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">每人勤学点</label>
+        <input type="number" class="form-control-dark" id="grDP" value="3">
+      </div>
+      <div class="col-6">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">每人经验值</label>
+        <input type="number" class="form-control-dark" id="grEXP" value="0">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">奖励范围</label>
+      <select class="form-control-dark" id="grScope">
+        <option value="all">全班学生</option>
+        <option value="selected">手动选择学生</option>
+      </select>
+    </div>
+    <div class="mb-3" id="grStudentArea" style="display:none;">
+      <div id="grStudentList" style="max-height:180px;overflow-y:auto;"></div>
+    </div>
+    <div class="mb-3">
+      <input type="text" class="form-control-dark" id="grReason" placeholder="奖励原因" style="width:100%;">
+    </div>
+    <div id="grPreview" style="font-size:0.85rem;color:#38ef7d;margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-grant" style="flex:1;padding:10px;background:linear-gradient(135deg,#11998e,#38ef7d);" onclick="submitGroupReward()"><i class="bi bi-send-fill"></i> 批量发放</button>
+      <button class="btn-logout" style="padding:10px 20px;" onclick="closeGroupReward()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 从 URL 参数读取 token（localStorage 被阻止时的备用方案）
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('token')) {
+  try {
+    localStorage.setItem('token', urlParams.get('token'));
+    localStorage.setItem('username', decodeURIComponent(urlParams.get('u') || ''));
+    localStorage.setItem('role', urlParams.get('r') || 'teacher');
+    history.replaceState({}, '', location.pathname);
+  } catch(e) { console.warn('localStorage 不可用:', e); }
+}
+const token = localStorage.getItem('token');
+async function api(url, opts = {}) {
+  try {
+    opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+    const r = await fetch(url, opts);
+    if (r.status === 401 || r.status === 403) { logout(); return null; }
+    return await r.json();
+  } catch(e) {
+    console.error('API error:', url, e.message);
+    return null;
+  }
+}
+function logout() { localStorage.clear(); location.href = '/login.html'; }
+
+async function loadClasses() {
+  const classes = await api('/api/classes/my-classes');
+  const el = document.getElementById('classList');
+  if (!classes || !classes.length) {
+    el.innerHTML = '<div style="color:#888;padding:12px 0;">暂无班级（请检查注册时是否选择了年段和班级）</div>';
+    return;
+  }
+  el.innerHTML = classes.map(c => `
+    <div class="class-item">
+      <div>
+        <div class="class-name">${c.name}</div>
+        <div class="class-code">邀请码：<strong>${c.invite_code || ''}</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;" onclick="loadMembers(${c.id})">查看学生</button>
+        <button class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;background:linear-gradient(135deg,#667eea,#764ba2);border-color:rgba(102,126,234,0.35);" onclick="loadTeachers(${c.id})">👥 教师</button>
+        <a href="/teacher-class.html?id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;">作业管理</a>
+        <a href="/teacher-picker.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#fc4a1a,#f7b733);border-color:rgba(252,74,26,0.35);">随机点名</a>
+        <a href="/teacher-gm.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#f39c12,#e74c3c);border-color:rgba(243,156,18,0.35);">GM积分</a>
+        <a href="/teacher-grades.html?class_id=${c.id}" class="btn-primary-custom btn-sm" style="padding:6px 16px;font-size:0.85rem;text-decoration:none;background:linear-gradient(135deg,#11998e,#38ef7d);border-color:rgba(17,153,142,0.35);">成绩管理</a>
+      </div>
+    </div>`).join('');
+}
+
+async function loadMembers(classId) {
+  const res = await api('/api/classes/' + classId + '/members');
+  const el = document.getElementById('memberList');
+  if (!res || !res.members || !res.members.length) {
+    el.innerHTML = '<div class="section-title"><i class="bi bi-people"></i> 学生列表</div><div style="color:#888;">暂无学生</div>';
+    return;
+  }
+  el.innerHTML = '<div class="section-title"><i class="bi bi-people"></i> 学生列表（' + res.members.length + '人）</div>' +
+    res.members.map(m => `
+      <div class="class-item">
+        <div><div class="class-name">${m.real_name || m.username}</div><div class="class-code">加入时间：${m.joined_at || ''}</div></div>
+      </div>`).join('');
+}
+
+// 查看班级教师列表
+async function loadTeachers(classId) {
+  const res = await api('/api/classes/' + classId + '/teachers');
+  const el = document.getElementById('memberList');
+  if (!res || !res.teachers || !res.teachers.length) {
+    el.innerHTML = '<div class="section-title"><i class="bi bi-person-badge"></i> 班级教师</div><div style="color:#888;">暂无教师</div>';
+    return;
+  }
+  el.innerHTML = '<div class="section-title"><i class="bi bi-person-badge"></i> 班级教师（' + res.teachers.length + '人）<span style="font-weight:400;font-size:0.82rem;color:#888;margin-left:8px;">邀请码：' + (classes.find(c=>c.id===classId)?.invite_code||'') + '</span></div>' +
+    res.teachers.map(t => `
+      <div class="class-item">
+        <div>
+          <div class="class-name">${t.username} ${t.is_homeroom ? '<span style="color:#f39c12;font-size:0.78rem;">👑 班主任</span>' : '<span style="color:#888;font-size:0.78rem;">👤 任课老师</span>'}</div>
+          ${t.is_admin ? '<div class="class-code" style="color:#a78bfa;">⚡ 管理员</div>' : ''}
+        </div>
+      </div>
+    `).join('') +
+    `<div style="margin-top:10px;">
+      <div class="card-modern" style="padding:14px;">
+        <div style="font-size:0.84rem;color:#aaa;margin-bottom:8px;">📨 邀请其他教师加入本班（发送邀请码给同事）</div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" class="form-control-dark" id="joinInviteCode" value="${classes.find(c=>c.id===classId)?.invite_code||''}" readonly style="flex:1;" onclick="this.select();document.execCommand('copy');showToast('邀请码已复制！','success')">
+          <button class="btn-primary-custom btn-sm" onclick="showJoinClassDialog('${classes.find(c=>c.id===classId)?.invite_code||''}')">+ 加入班级</button>
+        </div>
+      </div>
+    </div>`;
+}
+loadClasses();
+
+// ==================== 快速奖励弹窗 ====================
+var qrSelectedStudents = new Set();
+var qrAllStudents = [];
+
+function openQuickReward() {
+  document.getElementById('quickRewardModal').style.display = 'flex';
+  // 加载班级下拉
+  api('/api/classes/my-classes').then(function(classes) {
+    if (!classes || !classes.length) return;
+    const sel = document.getElementById('qrClassSelect');
+    sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    loadQRStudents();
+  });
+}
+function closeQuickReward() { document.getElementById('quickRewardModal').style.display = 'none'; }
+
+async function loadQRStudents() {
+  const classId = document.getElementById('qrClassSelect').value;
+  if (!classId) return;
+  const students = await api('/api/gm/students/' + classId);
+  qrAllStudents = students || [];
+  qrSelectedStudents.clear();
+  const el = document.getElementById('qrStudentList');
+  if (!qrAllStudents.length) { el.innerHTML = '<div style="color:#666;padding:8px;">暂无学生</div>'; return; }
+  el.innerHTML = qrAllStudents.map(s => `
+    <label style="display:flex;align-items:center;gap:6px;padding:5px 0;cursor:pointer;font-size:0.88rem;">
+      <input type="checkbox" value="${s.id}" onchange="toggleQRStudent(${s.id})"> 
+      <span>${s.username}${s.real_name ? '('+s.real_name+')' : ''}</span>
+      <span style="color:#888;font-size:0.78rem;">dp:${s.diligence_points||0}</span>
+    </label>`).join('');
+}
+function toggleQRStudent(id) {
+  if (qrSelectedStudents.has(id)) qrSelectedStudents.delete(id); else qrSelectedStudents.add(id);
+}
+function setQRReward(dp, exp, reason) {
+  document.getElementById('qrDP').value = dp;
+  document.getElementById('qrEXP').value = exp;
+  document.getElementById('qrReason').value = reason || '';
+}
+async function submitQuickReward() {
+  const classId = document.getElementById('qrClassSelect').value;
+  const dp = parseInt(document.getElementById('qrDP').value)||0;
+  const exp = parseInt(document.getElementById('qrEXP').value)||0;
+  const reason = document.getElementById('qrReason').value.trim();
+  let studentIds = [...qrSelectedStudents];
+  if (!studentIds.length && qrAllStudents.length) {
+    // 如果没手动选，默认全部
+    if (!confirm('未选择学生，是否发给全班？')) return;
+    studentIds = qrAllStudents.map(s => s.id);
+  }
+  if (!studentIds.length) return alert('请选择学生');
+  if (!dp && !exp) return alert('请设置奖励数量');
+  const res = await api('/api/gm/grant', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:exp, reason })
+  });
+  if (res) { alert(res.message + (res.note||'')); closeQuickReward(); }
+}
+
+// ==================== 小组/全班奖励弹窗 ====================
+var grSelectedStudents = new Set();
+var grAllStudents = [];
+
+function openGroupReward() {
+  document.getElementById('groupRewardModal').style.display = 'flex';
+  api('/api/classes/my-classes').then(function(classes) {
+    if (!classes || !classes.length) return;
+    const sel = document.getElementById('grClassSelect');
+    sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}（${c.invite_code}）</option>`).join('');
+    loadGRInfo();
+  });
+}
+function closeGroupReward() { document.getElementById('groupRewardModal').style.display = 'none'; }
+
+async function loadGRInfo() {
+  const classId = document.getElementById('grClassSelect').value;
+  if (!classId) return;
+  const students = await api('/api/gm/students/' + classId);
+  grAllStudents = students || [];
+  grSelectedStudents.clear();
+  const el = document.getElementById('grStudentList');
+  if (!grAllStudents.length) { el.innerHTML = '<div style="color:#666;padding:8px;">暂无学生</div>'; return; }
+  el.innerHTML = grAllStudents.map(s => `
+    <label style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;margin:2px;background:rgba(255,255,255,0.04);border-radius:6px;cursor:pointer;font-size:0.82rem;">
+      <input type="checkbox" value="${s.id}" onchange="toggleGRStudent(${s.id})"> ${s.username}
+    </label>`).join('');
+  updateGRPreview();
+}
+function toggleGRStudent(id) {
+  if (grSelectedStudents.has(id)) grSelectedStudents.delete(id); else grSelectedStudents.add(id);
+  updateGRPreview();
+}
+function setGRReward(scope, dp, exp, reason) {
+  document.getElementById('grScope').value = scope === 'group' ? 'selected' : 'all';
+  document.getElementById('grDP').value = dp;
+  document.getElementById('grEXP').value = exp;
+  document.getElementById('grReason').value = reason || '';
+  document.getElementById('grStudentArea').style.display = scope === 'group' ? 'block' : 'none';
+  updateGRPreview();
+}
+document.getElementById('grScope')?.addEventListener('change', function() {
+  document.getElementById('grStudentArea').style.display = this.value === 'selected' ? 'block' : 'none';
+  updateGRPreview();
+});
+function updateGRPreview() {
+  const scope = document.getElementById('grScope').value;
+  const dp = parseInt(document.getElementById('grDP').value)||0;
+  const exp = parseInt(document.getElementById('grEXP').value)||0;
+  const count = scope === 'all' ? grAllStudents.length : grSelectedStudents.size;
+  const el = document.getElementById('grPreview');
+  if (count > 0) {
+    el.textContent = `📊 将向 ${count} 名学生各发放 ${dp>0?dp+' 勤学点':''}${exp>0?exp+' 经验值':''}`;
+  } else {
+    el.textContent = '';
+  }
+}
+async function submitGroupReward() {
+  const classId = document.getElementById('grClassSelect').value;
+  const dp = parseInt(document.getElementById('grDP').value)||0;
+  const exp = parseInt(document.getElementById('grEXP').value)||0;
+  const reason = document.getElementById('grReason').value.trim() || '班级奖励';
+  const scope = document.getElementById('grScope').value;
+  let studentIds = scope === 'all' ? grAllStudents.map(s => s.id) : [...grSelectedStudents];
+  if (!studentIds.length) return alert('请选择学生或选择全班');
+  if (!dp && !exp) return alert('请设置奖励数量');
+  const res = await api('/api/gm/grant', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ studentIds, diligencePoints:dp, exp:exp, reason })
+  });
+  if (res) { alert(res.message); closeGroupReward(); }
+}
+
+// 加入班级（通过邀请码）
+function showJoinClassDialog(existingCode) {
+  const code = prompt('请输入要加入的班级邀请码：', existingCode || '');
+  if (!code) return;
+  api('/api/auth/join-class', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inviteCode: code.trim() })
+  }).then(function(res) {
+    if (res && res.message) {
+      alert(res.message + '（' + res.className + '）');
+      loadClasses(); // 刷新班级列表
+    } else if (res && res.error) {
+      alert(res.error);
+    }
+  });
+}
+
+function showToast(msg, type) {
+  // 简单提示
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;top:20px;right:20px;padding:12px 24px;border-radius:12px;color:#fff;font-weight:600;z-index:99999;background:' + (type === 'success' ? 'linear-gradient(135deg,#38ef7d,#11998e)' : 'linear-gradient(135deg,#fc4a1a,#f7b733)') + ';';
+  document.body.appendChild(t);
+  setTimeout(function() { t.remove(); }, 2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Node.js
+node_modules/
+*.log
+npm-debug.log*
+.env
+
+# Database (sql.js will recreate on startup)
+classroom.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temp files
+_check.js
+_fix*.js
+_tmp.js
+*.zip
+
+# Render
+.render-build/

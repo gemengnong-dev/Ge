@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生控制台</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      color: #e8e8e8;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #1a1a3e, #2d1b69);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 0;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+    .card-modern {
+      background: rgba(30,30,60,0.7);
+      border: 1px solid rgba(108,92,231,0.15);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card-modern:hover { border-color: rgba(108,92,231,0.4); transform: translateY(-1px); }
+    .card-title-sm { font-size: 1rem; font-weight: 600; color: #c4b5fd; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .btn-primary-custom {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7); color: #fff; border: none;
+      border-radius: 8px; padding: 8px 20px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-primary-custom:hover { opacity: 0.85; color: #fff; }
+    .btn-green-custom {
+      background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none;
+      border-radius: 8px; padding: 8px 20px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-green-custom:hover { opacity: 0.85; color: #fff; }
+    .btn-pet-card {
+      background: linear-gradient(135deg, rgba(108,92,231,0.18), rgba(168,85,247,0.18));
+      border: 1px solid rgba(108,92,231,0.35); border-radius: 14px; padding: 20px;
+      text-align: center; text-decoration: none !important; color: inherit; display: block; transition: all 0.25s; height: 100%;
+    }
+    .btn-pet-card:hover { border-color: rgba(108,92,231,0.65); transform: translateY(-2px); }
+    .pet-icon { font-size: 2rem; margin-bottom: 6px; }
+    .pet-title { font-size: 1rem; font-weight: 700; color: #a78bfa; margin-bottom: 4px; }
+    .pet-desc { font-size: 0.8rem; color: #999; }
+    .class-item {
+      background: rgba(30,30,60,0.5); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .class-name { font-size: 1.05rem; font-weight: 600; color: #fff; }
+    .section-title {
+      font-size: 1.08rem; font-weight: 700; color: #fff; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .rule-table {
+      width: 100%; font-size: 0.84rem;
+    }
+    .rule-table th {
+      background: rgba(108,92,231,0.15); color: #c4b5fd; font-weight: 600;
+      padding: 7px 10px; text-align: left; border: none;
+    }
+    .rule-table td {
+      padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top;
+    }
+    .rule-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .points-badge {
+      display: inline-block; background: linear-gradient(135deg, #f39c12, #e74c3c);
+      color: #fff; border-radius: 10px; padding: 1px 9px; font-size: 0.76rem; font-weight: 700;
+    }
+    .member-avatar {
+      width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 0.95rem; font-weight: 700; flex-shrink: 0;
+    }
+    .member-card {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 10px; margin-bottom: 6px; transition: background 0.15s;
+    }
+    .member-card:hover { background: rgba(255,255,255,0.05); }
+    .member-info { flex: 1; }
+    .member-name { font-weight: 600; font-size: 0.92rem; color: #fff; }
+    .member-role { font-size: 0.78rem; color: #888; }
+    .teacher-badge {
+      background: linear-gradient(135deg, #f39c12, #e67e22); color: #fff;
+      padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    }
+    .student-badge {
+      background: rgba(108,92,231,0.2); color: #a78bfa;
+      padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+    }
+    .btn-logout {
+      background: transparent; border: 1px solid rgba(255,255,255,0.15); color: #bbb;
+      border-radius: 8px; padding: 5px 14px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+    .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .rules-grid { grid-template-columns: 1fr; } }
+    .stat-number { font-size: 1.6rem; font-weight: 800; color: #a78bfa; }
+    .stat-label { font-size: 0.78rem; color: #888; }
+
+    /* ===== 动态角色样式 ===== */
+    .char-widget {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      cursor: pointer;
+      user-select: none;
+    }
+    .char-body {
+      position: relative;
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: charBounce 3s ease-in-out infinite;
+    }
+    @keyframes charBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .char-face {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f5d0fe, #ddd6fe);
+      border: 3px solid #a78bfa;
+      box-shadow: 0 4px 20px rgba(168,85,247,0.4);
+      overflow: hidden;
+      position: relative;
+    }
+    .char-canvas {
+      width: 80px;
+      height: 80px;
+      display: block;
+    }
+    .char-body-main {
+      width: 56px;
+      height: 50px;
+      background: linear-gradient(145deg, #6c5ce7, #a855f7);
+      border-radius: 16px 16px 20px 20px;
+      margin-top: -4px;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(108,92,231,0.5);
+    }
+    .char-arm {
+      position: absolute;
+      width: 20px;
+      height: 28px;
+      background: linear-gradient(145deg, #6c5ce7, #a855f7);
+      border-radius: 10px;
+      top: 8px;
+    }
+    .char-arm.left { left: -14px; transform-origin: top center; animation: armWaveL 3s ease-in-out infinite; }
+    .char-arm.right { right: -14px; transform-origin: top center; animation: armWaveR 3s ease-in-out infinite; }
+    @keyframes armWaveL {
+      0%, 100% { transform: rotate(20deg); }
+      50% { transform: rotate(-10deg); }
+    }
+    @keyframes armWaveR {
+      0%, 100% { transform: rotate(-20deg); }
+      50% { transform: rotate(10deg); }
+    }
+    .char-name-tag {
+      margin-top: 4px;
+      background: rgba(108,92,231,0.8);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      white-space: nowrap;
+      text-align: center;
+    }
+    /* 气泡 */
+    .char-bubble {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-bottom: 10px;
+      background: #fff;
+      color: #333;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      max-width: 220px;
+      min-width: 120px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      display: none;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+    .char-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8px solid #fff;
+    }
+    .char-bubble.show { display: block; animation: bubblePop 0.25s ease-out; }
+    @keyframes bubblePop {
+      from { opacity: 0; transform: translateX(-50%) scale(0.8); }
+      to { opacity: 1; transform: translateX(-50%) scale(1); }
+    }
+    /* 聊天气泡（聊天面板内） */
+    .chat-bubble-ai {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      color: #fff;
+      border-radius: 14px 14px 14px 2px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+      max-width: 85%;
+      line-height: 1.4;
+    }
+    .chat-bubble-user {
+      background: rgba(255,255,255,0.12);
+      color: #e8e8e8;
+      border-radius: 14px 14px 2px 14px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+      margin-left: auto;
+      max-width: 85%;
+      line-height: 1.4;
+      text-align: right;
+    }
+    /* 聊天面板 */
+    .char-chat-panel {
+      position: absolute;
+      bottom: 130px;
+      right: 0;
+      width: 280px;
+      background: rgba(15,15,40,0.97);
+      border: 1px solid rgba(108,92,231,0.4);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none;
+    }
+    .char-chat-panel.open { display: block; animation: bubblePop 0.2s ease-out; }
+    .char-chat-header {
+      background: linear-gradient(90deg, #6c5ce7, #a855f7);
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .char-chat-close {
+      background: none; border: none; color: #fff; cursor: pointer; font-size: 1.1rem; line-height: 1;
+      padding: 0 4px;
+    }
+    .char-chat-msgs {
+      height: 220px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .char-chat-msgs::-webkit-scrollbar { width: 4px; }
+    .char-chat-msgs::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.4); border-radius: 2px; }
+    .char-chat-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .char-chat-input {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      color: #e8e8e8;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .char-chat-input:focus { border-color: rgba(108,92,231,0.6); }
+    .char-chat-send {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7);
+      border: none; color: #fff; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.84rem; cursor: pointer; font-weight: 600;
+    }
+    .char-chat-send:hover { opacity: 0.85; }
+  
+/* ========== Isometric Farm Styles ========== */
+.iso-stat {
+  background: rgba(255,255,255,0.95);
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-size: 16px;
+  color: #5d4037;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  border: 2px solid #eaddcf;
+  font-weight: 600;
+}
+.iso-nav-btn {
+  background: #fff;
+  border: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  font-size: 28px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #5d4037;
+  border: 3px solid #f4efe9;
+}
+.iso-nav-btn:hover { transform: translateX(-6px) scale(1.05); }
+.iso-nav-btn.active { transform: translateX(-6px); box-shadow: 0 0 0 3px #FFCA28, 0 6px 16px rgba(0,0,0,0.18); }
+.iso-nav-text { font-size: 12px; font-weight: bold; margin-top: 3px; }
+
+/* 等距地块 */
+.iso-tile {
+  width: 64px;
+  height: 64px;
+  background-color: #AED581;
+  border-radius: 10px;
+  border-bottom: 6px solid #7CB342;
+  border-right: 6px solid #7CB342;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.iso-tile:hover { background-color: #C5E1A5; transform: translateY(-3px); box-shadow: 0 0 12px rgba(255,255,255,0.5); }
+.iso-tile.empty { background-color: #D7CCC8; border-bottom-color: #A1887F; border-right-color: #A1887F; }
+.iso-tile.growing { background-color: #FFE082; border-bottom-color: #FFB300; border-right-color: #FFB300; }
+.iso-tile.ready { background-color: #FFF9C4; border-bottom-color: #FBC02D; border-right-color: #FBC02D; animation: iso-pulse 1.5s infinite; }
+@keyframes iso-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(251,192,45,0.4)} 50%{box-shadow:0 0 0 8px rgba(251,192,45,0)} }
+.iso-tile.locked { background-color: #ECEFF1; border-bottom-color: #B0BEC5; border-right-color: #B0BEC5; cursor: not-allowed; opacity: 0.6; }
+
+/* 等距植物 */
+.iso-plant {
+  position: absolute;
+  top: -24px;
+  left: 12px;
+  font-size: 34px;
+  transform: rotateZ(43deg) rotateX(-56deg);
+  pointer-events: none;
+  text-shadow: -2px 6px 8px rgba(0,0,0,0.25);
+}
+
+/* 地块信息浮层 */
+.iso-tile-info {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotateZ(43deg) rotateX(-56deg);
+  font-size: 9px;
+  white-space: nowrap;
+  color: #5d4037;
+  font-weight: bold;
+  text-shadow: 0 0 4px rgba(255,255,255,0.8);
+  pointer-events: none;
+}
+.iso-tile.ready .iso-tile-info { color: #E65100; }
+
+/* 面板区域（商店/背包/烹饪/偷菜） */
+.iso-panel {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  max-height: 400px;
+  overflow-y: auto;
+}
+.iso-panel-title {
+  font-size: 17px;
+  font-weight: bold;
+  color: #5d4037;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #eee;
+}
+.iso-seed-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.iso-seed-card {
+  background: linear-gradient(135deg, #FFFDE7, #FFF8E1);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+.iso-seed-card:hover { border-color: #FFCA28; transform: translateY(-2px); }
+.iso-seed-emoji { font-size: 32px; }
+.iso-seed-name { font-size: 12px; font-weight: bold; color: #5d4037; margin-top: 4px; }
+.iso-seed-info { font-size: 10px; color: #888; margin-top: 2px; }
+.iso-seed-price { font-size: 13px; font-weight: bold; color: #FF8F00; margin-top: 4px; }
+
+.iso-inv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.iso-inv-item {
+  background: linear-gradient(135deg, #E3F2FD, #E1F5FE);
+  border-radius: 10px;
+  padding: 10px 4px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+.iso-inv-emoji { font-size: 26px; }
+.iso-inv-qty { font-size: 11px; color: #1565C0; font-weight: bold; }
+.iso-inv-name { font-size: 10px; color: #666; margin-top: 2px; }
+
+.iso-recipe-card {
+  background: linear-gradient(135deg, #FCE4EC, #F8BBD0 20%);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+.iso-recipe-card:hover { border-color: #F06292; }
+.iso-recipe-emoji { font-size: 32px; }
+.iso-recipe-name { font-size: 14px; font-weight: bold; color: #880E4F; }
+.iso-recipe-materials { font-size: 11px; color: #AD1457; margin-top: 2px; }
+.iso-recipe-reward { font-size: 11px; color: #FF8F00; margin-top: 2px; }
+
+.iso-steal-card {
+  background: linear-gradient(135deg, #EFEBE9, #D7CCC8);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+.iso-steal-card:hover { border-color: #8D6E63; transform: translateY(-2px); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="container d-flex justify-content-between align-items-center">
+    <span class="brand"><i class="bi bi-book"></i> 学生控制台</span>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-4" style="max-width:1000px;">
+  <!-- Row 1: 我的班级 -->
+  <div class="row g-3 mb-3">
+    <div class="col-12">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-people-fill"></i> 我的班级</div>
+        <div id="classList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: 功能卡片 (4x2 网格) -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-3">
+      <a href="/student-pet.html" class="btn-pet-card" onclick="gameSound.btnClick()">
+        <div class="pet-icon">🦖</div>
+        <div class="pet-title">使者空间</div>
+        <div class="pet-desc">宠物养成 · 技能抽卡 · 异步战斗</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/student-match3-books.html" class="btn-pet-card" onclick="gameSound.btnClick()">
+        <div class="pet-icon">📚</div>
+        <div class="pet-title">单词消消乐</div>
+        <div class="pet-desc">连连看 · 排行榜 · 每日挑战</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/student-ai-tutor.html" class="btn-pet-card" onclick="gameSound.btnClick()">
+        <div class="pet-icon">🧠</div>
+        <div class="pet-title">AI 学魂导师</div>
+        <div class="pet-desc">智能答疑 · 单词讲解 · 学习陪伴</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/student-grades.html" class="btn-pet-card" onclick="gameSound.btnClick()" style="background:linear-gradient(135deg,#11998e,#38ef7d);min-height:180px;">
+        <div style="font-size:2rem;">📊</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">我的成绩</div>
+        <div style="font-size:0.8rem;color:#ddd;margin-top:4px;">查看各科成绩 · 统计分析</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/student-homework.html" class="btn-pet-card" onclick="gameSound.btnClick()" style="background:linear-gradient(135deg,#f39c12,#e74c3c);min-height:180px;">
+        <div style="font-size:2rem;">📝</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">作业中心</div>
+        <div style="font-size:0.8rem;color:#ddd;margin-top:4px;">查看作业 · 提交作业 · 成绩反馈</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="/student-farm.html" class="btn-pet-card" style="background:linear-gradient(135deg,#2e7d32,#43a047);min-height:180px;">
+        <div style="font-size:2rem;">🌿</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">学魂农场</div>
+        <div style="font-size:0.8rem;color:#ddd;margin-top:4px;">种菜收割 · 烹饪飘香 · 偷菜对战</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="essay-submit.html" class="btn-pet-card" onclick="gameSound.btnClick()" style="background:linear-gradient(135deg,#6c5ce7,#a29bfe);min-height:180px;">
+        <div style="font-size:2rem;">✍️</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">作文批改</div>
+        <div style="font-size:0.8rem;color:#ddd;margin-top:4px;">拍照上传 · AI批改 · 实时反馈</div>
+      </a>
+    </div>
+    <div class="col-md-3">
+      <a href="https://readventure.world" target="_blank" class="btn-pet-card" onclick="gameSound.btnClick()" style="background:linear-gradient(135deg,#667eea,#764ba2);min-height:180px;">
+        <div style="font-size:2rem;">📖</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">AI小说阅读</div>
+        <div style="font-size:0.8rem;color:#ddd;margin-top:4px;">AI生成小说 · 沉浸式阅读</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Row 3: Rules + Members -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-shield-check"></i> 勤学点获取规则</div>
+        <table class="rule-table">
+          <thead><tr><th>行为</th><th>勤学点</th></tr></thead>
+          <tbody id="ruleBody"></tbody>
+        </table>
+        <div style="margin-top:10px;padding:8px 12px;background:rgba(243,156,18,0.08);border:1px solid rgba(243,156,18,0.15);border-radius:8px;font-size:0.82rem;color:#fbbf24;">
+          💡 提示：勤学点和经验值等量增加（1:1），可用于宠物进化、技能抽卡！
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card-modern">
+        <div class="card-title-sm"><i class="bi bi-person-lines-fill"></i> 班级成员</div>
+        <div id="memberList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 动态数字角色 ===== -->
+<div class="char-widget" id="charWidget">
+  <div class="char-body" id="charBody">
+    <div class="char-bubble" id="charBubble"></div>
+    <div class="char-face">
+      <canvas class="char-canvas" id="charCanvas" width="80" height="80"></canvas>
+    </div>
+    <div class="char-body-main">
+      <div class="char-arm left"></div>
+      <div class="char-arm right"></div>
+    </div>
+    <div class="char-name-tag">学魂小精灵</div>
+  </div>
+  <!-- 聊天面板 -->
+  <div class="char-chat-panel" id="charChatPanel">
+    <div class="char-chat-header">
+      <span>🧠 学魂小精灵</span>
+      <button class="char-chat-close" onclick="toggleCharChat()">&times;</button>
+    </div>
+    <div class="char-chat-msgs" id="charMsgs"></div>
+    <div class="char-chat-input-row">
+      <input class="char-chat-input" id="charInput" placeholder="问问我任何问题..." onkeydown="if(event.key==='Enter')sendCharMsg()">
+      <button class="char-chat-send" onclick="sendCharMsg()">发送</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/gameSound-fallback.js"></script>
+<script src="/js/sound-engine.js"></script>
+<script>
+// 音效初始化
+document.addEventListener('click', () => gameSound.init(), { once: true });
+gameSound.createVolumeButton(document.body);
+
+// ========== 角色 Canvas 动画 ==========
+const canvas = document.getElementById('charCanvas');
+const ctx = canvas.getContext('2d');
+const W = 80, H = 80;
+let blinkTimer = 0, isBlinking = false, blinkPhase = 0;
+let mouthPhase = 0, mouthTalking = false;
+let mouthQueue = [];
+let eyeH = 7; // eye height for blink
+
+function drawChar() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = 'transparent';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2 + 2;
+
+  // Eyes
+  const eyeY = cy - 6;
+  const eyeSpacing = 14;
+  const eyeW = 7;
+  const eyeH_cur = isBlinking ? Math.max(1, eyeH * (1 - blinkPhase)) : eyeH;
+  if (eyeH_cur > 1) {
+    // Eye whites
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(cx - eyeSpacing, eyeY, eyeW, eyeH_cur, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + eyeSpacing, eyeY, eyeW, eyeH_cur, 0, 0, Math.PI * 2); ctx.fill();
+    // Pupils
+    if (eyeH_cur > 3) {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.beginPath(); ctx.ellipse(cx - eyeSpacing + 1, eyeY, 4, eyeH_cur * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + eyeSpacing + 1, eyeY, 4, eyeH_cur * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+      // Shine
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath(); ctx.arc(cx - eyeSpacing - 1, eyeY - 2, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + eyeSpacing - 1, eyeY - 2, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    // Closed eyes - horizontal line
+    ctx.strokeStyle = '#5b21b6';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - eyeSpacing - 5, eyeY); ctx.lineTo(cx - eyeSpacing + 5, eyeY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + eyeSpacing - 5, eyeY); ctx.lineTo(cx + eyeSpacing + 5, eyeY); ctx.stroke();
+  }
+
+  // Mouth
+  const mouthY = cy + 10;
+  const talkH = mouthTalking ? Math.abs(Math.sin(mouthPhase)) * 7 : 0;
+  ctx.fillStyle = '#7c3aed';
+  ctx.beginPath();
+  ctx.ellipse(cx, mouthY, 9, Math.max(1, talkH), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Tongue hint
+  if (talkH > 3) {
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + talkH * 0.3, 4, talkH * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  requestAnimationFrame(updateChar);
+}
+
+function updateChar() {
+  // Blink logic
+  blinkTimer++;
+  if (!isBlinking && blinkTimer > 120 + Math.random() * 80) {
+    isBlinking = true; blinkPhase = 0; blinkTimer = 0;
+  }
+  if (isBlinking) {
+    blinkPhase += 0.18;
+    if (blinkPhase >= 1) { isBlinking = false; blinkPhase = 0; }
+  }
+
+  // Mouth talking queue
+  if (mouthQueue.length > 0) {
+    mouthTalking = true;
+    mouthPhase += 0.35;
+  } else {
+    mouthPhase = 0;
+    mouthTalking = false;
+  }
+
+  drawChar();
+}
+
+function charSpeak(text, duration = 3000) {
+  const bubble = document.getElementById('charBubble');
+  bubble.textContent = text;
+  bubble.classList.add('show');
+  mouthQueue.push(1);
+
+  // ===== 语音合成（Web Speech API） =====
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    try {
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = 'zh-CN';
+      utt.rate = 1.15;
+      utt.pitch = 1.35; // 稍高一点的音调，卡通感
+      // 优先选中文音色
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => v.lang.includes('zh'));
+      if (zhVoice) utt.voice = zhVoice;
+      utt.onend = function() { mouthQueue.pop(); };
+      utt.onerror  = function() { mouthQueue.pop(); };
+      window.speechSynthesis.speak(utt);
+    } catch(e) { mouthQueue.pop(); }
+  } else {
+    setTimeout(() => mouthQueue.pop(), duration);
+  }
+  setTimeout(() => {
+    mouthQueue.pop();
+    bubble.classList.remove('show');
+  }, duration);
+}
+
+// ========== 聊天功能 ==========
+let charChatOpen = false;
+let charUsername = '';
+let charPetName = '';
+let charPetRarity = '';
+let charPetLevel = 0;
+let charHistory = []; // 对话历史（最近10条）
+
+function toggleCharChat() {
+  charChatOpen = !charChatOpen;
+  document.getElementById('charChatPanel').classList.toggle('open', charChatOpen);
+}
+
+document.getElementById('charWidget').addEventListener('click', function(e) {
+  if (e.target.closest('.char-chat-panel')) return;
+  if (!charChatOpen) {
+    charChatOpen = true;
+    document.getElementById('charChatPanel').classList.add('open');
+    if (document.getElementById('charMsgs').children.length === 0) {
+      addCharMsg('ai', '嗨！我是学魂小精灵，有任何问题尽管问我吧~ 📚✨');
+      // 获取宠物信息，用于 AI 语气调整
+      fetch('/api/pet/my-pet', { headers: { 'Authorization': 'Bearer ' + token } })
+        .then(r => r.json()).then(pet => {
+          if (pet && pet.name) {
+            charPetName = pet.name;
+            charPetRarity = pet.rarity || 'N';
+            charPetLevel = pet.level || 1;
+          }
+        }).catch(()=>{});
+    }
+  } else {
+    toggleCharChat();
+  }
+});
+
+function addCharMsg(role, text) {
+  const ms = document.getElementById('charMsgs');
+  const div = document.createElement('div');
+  div.className = role === 'ai' ? 'chat-bubble-ai' : 'chat-bubble-user';
+  div.textContent = text;
+  ms.appendChild(div);
+  ms.scrollTop = ms.scrollHeight;
+  // 记录对话历史（最近10条）
+  charHistory.push({ role: role === 'ai' ? 'assistant' : 'user', content: text });
+  if (charHistory.length > 10) charHistory = charHistory.slice(-10);
+}
+
+async function sendCharMsg() {
+  const input = document.getElementById('charInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addCharMsg('user', text);
+  input.value = '';
+
+  // 调用 AI 导师接口（传入宠物信息 + 对话历史）
+  const res = await fetch('/api/ollama/tutor-chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({
+      message: text,
+      petName: charPetName,
+      petRarity: charPetRarity,
+      petLevel: charPetLevel,
+      history: charHistory.slice(-10)
+    })
+  });
+  const data = await res.json().catch(() => null);
+  const reply = (data && data.reply) ? data.reply : '抱歉，我现在有点忙，稍后再回答你~ 💭';
+  addCharMsg('ai', reply);
+}
+
+// 启动动画
+drawChar();
+
+// ========== API ==========
+console.log('=== student-dashboard loaded ===');
+console.log('=== URL:', location.href);
+const urlParams = new URLSearchParams(location.search);
+if (urlParams.get('token')) {
+  console.log('=== Found token in URL, length=', urlParams.get('token').length);
+  try {
+    localStorage.setItem('token', urlParams.get('token'));
+    localStorage.setItem('username', decodeURIComponent(urlParams.get('u') || ''));
+    localStorage.setItem('role', urlParams.get('r') || 'student');
+    history.replaceState({}, '', location.pathname);
+  } catch(e) {
+    console.warn('localStorage still unavailable:', e);
+  }
+}
+const token = localStorage.getItem('token');
+charUsername = localStorage.getItem('username') || '';
+let myClassId = null;
+
+async function api(url, opts = {}) {
+  try {
+    opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+    const r = await fetch(url, opts);
+    if (r.status === 401 || r.status === 403) {
+      const errText = await r.text().catch(() => '');
+      console.error('=== 401/403 on', url, 'status:', r.status, 'body:', errText, 'token=', token ? token.substring(0,30)+'...' : 'NULL');
+      const errMsg = errText || ('HTTP ' + r.status);
+      document.body.innerHTML = `<div style="padding:40px;text-align:center;color:#f87171;font-family:system-ui;">
+        <h2>⚠️ 认证失败</h2><p>请求: ${url}</p><p>状态: ${r.status}</p><pre style="text-align:left;background:#1e1e2e;padding:16px;border-radius:8px;margin-top:12px;color:#fbbf24;">${errMsg}</pre>
+        <p style="margin-top:16px;">Token前30字符: ${token ? token.substring(0,30)+'...' : '(空)'}</p>
+        <button onclick="location.href='/login.html'" style="margin-top:16px;padding:10px 24px;background:#6c5ce7;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:1rem;">返回登录</button>
+      </div>`;
+      return null;
+    }
+    if (!r.ok) console.warn('API warning:', url, r.status);
+    return await r.json();
+  } catch(e) {
+    console.error('API error:', url, e.message);
+    return null;
+  }
+}
+function logout() { localStorage.clear(); location.href = '/login.html'; }
+
+// ========== 规则数据 ==========
+const rules = [
+  ['作业全对 + 书写工整', '+1'],
+  ['作业进步明显', '+2'],
+  ['按时完成背书任务', '+1'],
+  ['每周整理错题本', '+2'],
+  ['英语考试班级前10名', '+10'],
+  ['英语考试进步前5名', '+7'],
+  ['担任英语小老师辅导同学', '+1'],
+  ['英语活动/竞赛参与', '+5'],
+  ['周全勤（无迟到早退）', '+3'],
+  ['认真完成值日任务', '+1'],
+  ['主动承担额外劳动', '+2'],
+  ['班干部认真履职', '+5'],
+  ['参与班级/学校活动', '+3'],
+  ['拾金不昧/助人为乐', '+2'],
+  ['为班级争得荣誉', '+10']
+];
+
+function renderRules() {
+  document.getElementById('ruleBody').innerHTML = rules.map(r =>
+    `<tr><td>${r[0]}</td><td><span class="points-badge">${r[1]}</span></td></tr>`
+  ).join('');
+}
+
+// ========== 班级列表 ==========
+async function loadClasses() {
+  try {
+    const classes = await api('/api/classes/my-joined-classes');
+    const el = document.getElementById('classList');
+    if (!classes || !classes.length) {
+      el.innerHTML = '<div style="color:#888;padding:12px 0;">暂无班级</div>';
+      return;
+    }
+    el.innerHTML = classes.map(c => `
+      <div class="class-item">
+        <div class="class-name">${c.name}</div>
+      </div>`).join('');
+    if (classes.length > 0) {
+      myClassId = classes[0].id;
+      loadMembers(myClassId);
+    }
+  } catch(e) {
+    console.error('loadClasses error:', e);
+    document.getElementById('classList').innerHTML = '<div style="color:#ef4444;padding:12px 0;">加载失败，请刷新重试</div>';
+  }
+}
+
+// ========== 成员列表 ==========
+async function loadMembers(classId) {
+  try {
+    const res = await api('/api/classes/' + classId + '/members');
+    const el = document.getElementById('memberList');
+    if (!res || !res.members || !res.members.length) {
+      el.innerHTML = '<div style="color:#888;font-size:0.88rem;">暂无成员信息</div>';
+      return;
+    }
+
+    let teacherHtml = '';
+    if (res.class) {
+      teacherHtml = `
+        <div class="member-card" style="border-color:rgba(243,156,18,0.2);">
+          <div class="member-avatar" style="background:linear-gradient(135deg,#f39c12,#e67e22);">👨‍🏫</div>
+          <div class="member-info">
+            <div class="member-name">${res.class.name.replace(/\(.*\)/,'')}班 老师</div>
+            <div class="member-role">班主任</div>
+          </div>
+          <span class="teacher-badge">教师</span>
+        </div>`;
+    }
+
+    const studentHtml = res.members.map(m => {
+      const colors = ['#6c5ce7','#00b894','#0984e3','#e17055','#fdcb6e','#e84393'];
+      const ci = m.id % colors.length;
+      return `<div class="member-card">
+        <div class="member-avatar" style="background:${colors[ci]}22;color:${colors[ci]};">${(m.username||'?').charAt(0).toUpperCase()}</div>
+        <div class="member-info">
+          <div class="member-name">${m.username}</div>
+          <div class="member-role">加入于 ${m.joined_at ? m.joined_at.split('T')[0] : '未知'}</div>
+        </div>
+        <span class="student-badge">学生</span>
+      </div>`;
+    }).join('');
+
+    el.innerHTML = `<div style="margin-bottom:8px;">
+      <span style="font-size:0.82rem;color:#888;" id="memberCount">${(res.members||[]).length} 名学生</span>
+    </div>` + teacherHtml + studentHtml;
+  } catch(e) {
+    document.getElementById('memberList').innerHTML = '<div style="color:#888;font-size:0.88rem;">加载失败</div>';
+  }
+}
+
+// ========== 启动 ==========
+renderRules();
+loadClasses();
+
+// ========== 角色欢迎语 ==========
+setTimeout(() => {
+  const greetings = [
+    `欢迎回来，${charUsername || '同学'}！今天也要加油哦~ ✨`,
+    '嗨！有英语问题随时问我，我随时在线！💪',
+    '学魂小精灵在此！点击我可以聊天哦~ 📚',
+    '今天的勤学点目标完成了吗？点击我来聊聊！🌟'
+  ];
+  charSpeak(greetings[Math.floor(Math.random() * greetings.length)], 4500);
+}, 1500);
+
+// ========== 背景音乐（离线版 · Wise Digital Emissary.mp3） ==========
+    var BGM = (function() {
+      var audio = document.getElementById('bgm-audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgm-audio';
+        audio.loop = true;
+        audio.preload = 'auto';
+        var s = document.createElement('source');
+        s.src = '/audio/Wise Digital Emissary.mp3';
+        s.type = 'audio/mpeg';
+        audio.appendChild(s);
+        document.body.appendChild(audio);
+      }
+      var playing = false;
+      var btn = document.getElementById('bgm-btn');
+      return {
+        toggle: function() {
+          if (playing) {
+            audio.pause();
+            playing = false;
+            btn.textContent = '🔇';
+            btn.title = '播放背景音乐';
+          } else {
+            audio.play().catch(function(){});
+            playing = true;
+            btn.textContent = '🔊';
+            btn.title = '关闭背景音乐';
+          }
+        },
+        isPlaying: function() { return playing; }
+      };
+    })();
+
+
+</script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
+
+<script>
+let farmState={plots:[],seeds:[],recipes:[],inventory:[],maxPlots:0,totalPetLevel:0};
+let farmMyDp=0;
+const AROMA_EMOJIS=['🌸','🌼','🌺','✨','🍃','🌿'];
+
+async function openFarm(){
+  document.getElementById('farmModal').style.display='block';
+  document.body.style.overflow='hidden';
+  await loadFarm();
+}
+function closeFarm(){
+  document.getElementById('farmModal').style.display='none';
+  document.body.style.overflow='';
+}
+async function farmApi(url,opts={}){
+  opts.headers={'Content-Type':'application/json','Authorization':'Bearer '+token,...opts.headers};
+  const r=await fetch(url,{...opts,body:opts.body?JSON.stringify(opts.body):undefined});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'请求失败');return d;
+}
+async function loadFarm(){
+  try{
+    const d=await farmApi('/api/farm/status');
+    farmState=d;farmMyDp=d.diligence_points||0;
+    document.getElementById('farmDp').textContent='💰 '+farmMyDp;
+    document.getElementById('farmPetLvl').textContent='🐾 '+d.totalPetLevel+'级';
+    document.getElementById('farmPetBarText').textContent='🐾 宠物总等级 '+d.totalPetLevel+'级 → '+d.maxPlots+'块农田';
+    renderFarm();
+  }catch(e){document.getElementById('farmContent').innerHTML='<p style="color:#ef9a9a;text-align:center;margin-top:40px">加载失败: '+e.message+'</p>';}
+}
+function fmtTime(s){if(!s)return'--';const h=Math.floor(s/3600);const m=Math.floor(s%3600/60);const sec=s%60;if(h>0)returnh+'时'+m+'分';if(m>0)returnm+'分'+sec+'秒';returnsec+'秒';}
+function fmtTimeLong(s){if(!s)return'--';const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);if(d>0)returnd+'天'+h+'时';if(h>0)returnh+'时'+m+'分';returnm+'分'+s+'秒';}
+
+function switchFarmTab(btn){
+  document.querySelectorAll('.farm-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Also update nav buttons
+  var tab=btn.dataset.ftab;
+  document.querySelectorAll('.iso-nav-btn').forEach(function(b){b.classList.toggle('active',b.dataset.ntab===tab);});
+  renderFarm();
+}
+function switchFarmTabByData(tabName){
+  // Highlight nav button
+  document.querySelectorAll('.iso-nav-btn').forEach(function(b){b.classList.toggle('active',b.dataset.ntab===tabName);});
+  // Set fake active tab
+  document.querySelectorAll('.farm-tab').forEach(function(b){b.classList.toggle('active',b.dataset.ftab===tabName);});
+  renderFarm();
+}
+function renderFarm(){
+  const tabEl=document.querySelector('.farm-tab.active');
+  const tab=tabEl?tabEl.dataset.ftab:'farm';
+  const c=document.getElementById('farmContent');
+  if(!c)return;
+  if(tab==='farm')renderFarmPlots(c);
+  else if(tab==='shop')renderFarmShop(c);
+  else if(tab==='backpack')renderFarmInv(c);
+  else if(tab==='cook')renderFarmCook(c);
+  else if(tab==='steal'){renderFarmSteal(c);loadStealTargets();}
+}
+
+function renderFarmPlots(c){
+  const cols = Math.min(Math.max(Math.ceil(Math.sqrt(farmState.maxPlots || farmState.plots.length)), 3), 6);
+  c.style.gridTemplateColumns='repeat('+cols+',64px)';
+  c.style.gridTemplateRows='repeat('+Math.ceil((farmState.maxPlots||farmState.plots.length)/cols)+',64px)';
+  c.innerHTML='';
+  document.getElementById('farmPanelArea').style.display='none';
+  c.style.display='grid';
+  farmState.plots.forEach(function(p){
+    const tile=document.createElement('div');
+    tile.className='iso-tile '+p.status;
+    if(p.status==='locked'){tile.className='iso-tile locked';tile.innerHTML='<span style="font-size:18px;color:#B0BEC5">🔒</span>';c.appendChild(tile);return;}
+    if(p.status==='empty'){
+      tile.innerHTML='<span style="font-size:22px;color:#8D6E63">➕</span>';
+      tile.onclick=function(){openPlantSeed(p.plot_index);};
+    } else if(p.status==='growing'){
+      const plant=document.createElement('div');plant.className='iso-plant';plant.textContent=p.emoji||'🌱';tile.appendChild(plant);
+      const info=document.createElement('div');info.className='iso-tile-info';info.textContent=fmtTimeLong(p.remaining);tile.appendChild(info);
+      tile.onclick=function(){showFarmPlotInfo(p.id);};
+    } else {
+      const plant=document.createElement('div');plant.className='iso-plant';plant.textContent=p.emoji||'🌾';tile.appendChild(plant);
+      const info=document.createElement('div');info.className='iso-tile-info';info.textContent='可收割!';tile.appendChild(info);
+      tile.onclick=function(){farmHarvest(p.id);};
+    }
+    c.appendChild(tile);
+  });
+}
+function renderFarmShop(c){
+  c.style.display='none';
+  var pa=document.getElementById('farmPanelArea');pa.style.display='block';
+  pa.innerHTML='<div class="iso-panel"><div class="iso-panel-title">🛒 种子商店</div><p style="font-size:13px;color:#7cb342;margin-bottom:12px">💰 用勤学点购买种子，宠物等级越高解锁越多品种</p><div class="iso-seed-grid">'+farmState.seeds.map(s=>`<div class="iso-seed-card" onclick="buySeed(${s.id})"><div class="iso-seed-emoji">${s.emoji}</div><div class="iso-seed-name">${s.name}</div><div class="iso-seed-info">⏱${fmtTime(s.grow_seconds)} → ×${s.harvest_amount}</div><div class="iso-seed-price">💰 ${s.price}</div></div>`).join('')+'</div></div>';
+}
+function renderFarmInv(c){
+  c.style.display='none';
+  var pa=document.getElementById('farmPanelArea');pa.style.display='block';
+  if(!farmState.inventory.length){pa.innerHTML='<div class="iso-panel"><div class="iso-panel-title">🎒 我的背包</div><p style="text-align:center;color:#999;padding:30px;font-size:15px">背包空空，快去商店买种子吧！🌱</p></div>';return;}
+  pa.innerHTML='<div class="iso-panel"><div class="iso-panel-title">🎒 我的背包</div><div class="iso-inv-grid">'+farmState.inventory.map(i=>`<div class="iso-inv-item"><div class="iso-inv-emoji">${i.emoji}</div><div class="iso-inv-qty">×${i.quantity}</div><div class="iso-inv-name">${i.name}</div></div>`).join('')+'</div></div>';
+}
+function renderFarmCook(c){
+  c.style.display='none';
+  var pa=document.getElementById('farmPanelArea');pa.style.display='block';
+  pa.innerHTML='<div class="iso-panel"><div class="iso-panel-title">🍳 魂香厨房</div>'+farmState.recipes.map(r=>{var mats=JSON.parse(r.ingredients||'[]').map(function(pair){var s=farmState.seeds.find(function(x){return x.id==pair[0];});return s?s.emoji+s.name+'×'+pair[1]:'';}).filter(Boolean).join(' + ');return'<div class="iso-recipe-card" onclick="farmCook('+r.id+')"><div class="iso-recipe-emoji">'+r.emoji+'</div><div style="flex:1"><div class="iso-recipe-name">'+r.name+'</div><div class="iso-recipe-materials">材料：'+mats+'</div><div class="iso-recipe-reward">💰+'+r.reward_dp+'勤学点 ⭐+'+r.reward_exp+'经验 · 香气'+Array(r.aroma_strength||1+1).join('⭐')+'</div></div></div>';}).join('')+'</div>';
+}
+
+let stealTargets=[];
+async function loadStealTargets(){
+  try{const d=await farmApi('/api/farm/steal-targets');stealTargets=d.targets||[];renderStealCards();}catch(e){console.log(e);}
+}
+function renderFarmSteal(c){c.style.display='none';var pa=document.getElementById('farmPanelArea');pa.style.display='block';pa.innerHTML='<div class="iso-panel"><div class="iso-panel-title">🏴‍☠️ 偷茬行动</div><p style="font-size:13px;color:#BF360C;margin-bottom:12px">偷别人成熟庄秌，宠物总等级≥对方才能成功！</p><div class="iso-seed-grid" id="stealGrid"></div></div>';}
+function renderStealCards(){
+  const c=document.getElementById('stealGrid');if(!c)return;
+  if(!stealTargets.length){c.innerHTML='<p style="color:#a5d6a7;grid-column:1/-1;text-align:center">目前没有可偷的庄稼</p>';return;}
+  document.getElementById('stealGrid').innerHTML=stealTargets.map(t=>`<div class="iso-steal-card" onclick="trySteal(${t.plot_id})"><div style="font-size:32px">${t.emoji}</div><div style="font-size:13px;font-weight:bold;color:#5d4037;margin-top:4px">${t.name}</div><div style="font-size:11px;color:#8D6E63;margin-top:2px">${t.real_name||t.username}</div><div style="font-size:12px;font-weight:bold;color:#E65100;margin-top:4px">可偷 ~${Math.floor(t.harvest_amount*0.5)}</div></div>`).join('');
+}
+
+async function buySeed(id){const s=farmState.seeds.find(x=>x.id==id);if(!confirm('💰 花费'+s.price+'勤学点购买 '+s.emoji+s.name+'？'))return;try{const d=await farmApi('/api/farm/buy-seed',{method:'POST',body:{seedId:id}});alert(d.message);setTimeout(loadFarm,300);}catch(e){alert(e.message);}}
+async function farmHarvest(id){try{const d=await farmApi('/api/farm/harvest',{method:'POST',body:{plotId:id}});alert(d.message);setTimeout(loadFarm,300);}catch(e){alert(e.message);}}
+
+function openPlantSeed(plotIndex){
+  if(!farmState.inventory.length){alert('背包里没有种子！先去商店购买吧');return;}
+  const items=farmState.inventory.filter(i=>i.quantity>0).map(i=>i).sort((a,b)=>b.quantity-a.quantity);
+  const list=items.map((i,idx)=>`<div style="padding:12px;border-bottom:1px solid #3d7a3d;cursor:pointer;color:white" onclick="doPlantSeed(${plotIndex},${i.seed_id})">${i.emoji} ${i.name} ×${i.quantity}</div>`).join('');
+  showFarmPopup('选择种子','<div style="max-height:220px;overflow-y:auto;background:#1a3a1a;border-radius:8px">'+list+'<div style="padding:12px;text-align:center;color:#ef9a9a;cursor:pointer" onclick="closeFarmPopup()">取消</div></div>');
+}
+async function doPlantSeed(plotIndex,seedId){
+  closeFarmPopup();
+  try{const d=await farmApi('/api/farm/plant',{method:'POST',body:{plotIndex,seedId}});alert(d.message);setTimeout(loadFarm,300);}catch(e){alert(e.message);}
+}
+
+async function farmCook(recipeId){
+  try{const d=await farmApi('/api/farm/cook',{method:'POST',body:{recipeId}});alert(d.message);spawnFarmAroma();setTimeout(loadFarm,300);}catch(e){alert(e.message);}
+}
+
+async function trySteal(plotId){
+  try{
+    const d=await farmApi('/api/farm/steal',{method:'POST',body:{plotId}});
+    if(d.success){alert(d.message);spawnFarmAroma();}else{alert('🏴‍☠️ '+d.message);}
+    setTimeout(loadFarm,500);
+    loadStealTargets();
+  }catch(e){alert(e.message);}
+}
+
+function spawnFarmAroma(){
+  const el=document.createElement('div');el.className='aroma-particles';
+  document.body.appendChild(el);
+  for(let i=0;i<12;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div');p.className='aroma-p';
+      p.textContent=AROMA_EMOJIS[Math.floor(Math.random()*AROMA_EMOJIS.length)];
+      p.style.left=(Math.random()*100)+'%';
+      el.appendChild(p);
+      setTimeout(()=>p.remove(),3500);
+    },i*250);
+  }
+  setTimeout(()=>el.remove(),8000);
+}
+
+let farmPopup=null;
+function showFarmPopup(title,html){
+  if(farmPopup){farmPopup.remove();}
+  farmPopup=document.createElement('div');
+  farmPopup.style='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:99995;display:flex;align-items:center;justify-content:center';
+  farmPopup.innerHTML=`<div style="background:#1a3a1a;border-radius:14px;padding:20px;width:90%;max-width:340px;border:1px solid #3d7a3d"><div style="font-size:16px;font-weight:bold;color:white;margin-bottom:12px">${title}</div>${html}</div>`;
+  farmPopup.onclick=(e)=>{if(e.target===farmPopup)closeFarmPopup();};
+  document.body.appendChild(farmPopup);
+}
+function closeFarmPopup(){if(farmPopup){farmPopup.remove();farmPopup=null;}}
+
+// 定时刷新农场
+setInterval(()=>{if(document.getElementById('farmModal').style.display==='block')loadFarm();},15000);
+</script>
+
+
+<div id="farmModal" style="display:none;position:fixed;inset:0;background:linear-gradient(to bottom,#87CEEB 0%,#E0F7FA 50%,#C8E6C9 100%);z-index:99990;overflow:hidden">
+  <!-- 远山剪影 -->
+  <div style="position:absolute;bottom:25%;left:0;right:0;height:120px;background:linear-gradient(135deg,rgba(139,195,74,0.3) 0%,rgba(165,214,167,0.4) 50%,rgba(129,199,132,0.3) 100%);clip-path:polygon(0 100%,5% 40%,12% 70%,20% 30%,28% 60%,35% 20%,45% 55%,55% 15%,65% 50%,75% 25%,85% 60%,92% 35%,100% 80%,100% 100%)"></div>
+
+  <!-- 关闭按钮 -->
+  <button onclick="closeFarm()" style="position:absolute;top:16px;right:20px;background:rgba(255,255,255,0.9);border:none;width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;color:#5d4037">✕</button>
+
+  <!-- 左上角状态面板 -->
+  <div style="position:absolute;top:30px;left:30px;display:flex;flex-direction:column;gap:10px;z-index:10">
+    <div class="iso-stat">💰 <span id="farmDp" style="color:#5d4037;font-weight:bold">0</span></div>
+    <div class="iso-stat">🐾 <span id="farmPetLvl" style="color:#5d4037;font-weight:bold">0级</span></div>
+    <div id="farmPetBarText" style="font-size:11px;color:#7cb342;font-weight:600;margin-left:4px">🐾 宠物总等级 → 农田</div>
+  </div>
+
+  <!-- 中央标题 -->
+  <div id="action-text" style="position:absolute;top:36px;width:100%;text-align:center;font-size:22px;color:#fff;font-weight:bold;text-shadow:1px 1px 4px rgba(0,0,0,0.3);z-index:10;pointer-events:none">🌿 学魂农场 — The Soil is Ready!</div>
+
+  <!-- 右侧功能按钮 -->
+  <div style="position:absolute;top:50%;right:24px;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:10">
+    <button class="iso-nav-btn" onclick="switchFarmTabByData('farm')" data-ntab="farm" style="background:#C8E6C9;border-color:#81C784">🌾<span class="iso-nav-text">农田</span></button>
+    <button class="iso-nav-btn" onclick="switchFarmTabByData('shop')" data-ntab="shop" style="background:#FFECB3;border-color:#FFCA28">🛒<span class="iso-nav-text">商店</span></button>
+    <button class="iso-nav-btn" onclick="switchFarmTabByData('bag')" data-ntab="bag" style="background:#E1F5FE;border-color:#4FC3F7">🎒<span class="iso-nav-text">背包</span></button>
+    <button class="iso-nav-btn" onclick="switchFarmTabByData('cook')" data-ntab="cook" style="background:#FCE4EC;border-color:#F48FB1">🍳<span class="iso-nav-text">烹饪</span></button>
+    <button class="iso-nav-btn" onclick="switchFarmTabByData('steal')" data-ntab="steal" style="background:#EFEBE9;border-color:#BCAAA4">🥷<span class="iso-nav-text">偷菜</span></button>
+  </div>
+
+  <!-- 等距农田区域 -->
+  <div id="farmContent" style="position:absolute;top:52%;left:48%;transform:translate(-50%,-50%) rotateX(56deg) rotateZ(-43deg);display:grid;gap:5px;z-index:5"></div>
+
+  <!-- 底部信息栏（非农田模式时显示） -->
+  <div id="farmPanelArea" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:none;z-index:10;max-width:700px;width:90%"></div>
+</div>
+</html>

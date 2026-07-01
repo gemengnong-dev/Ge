@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师GM控制台 - 积分管理</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%); color: #e8e8e8; font-family: -apple-system, "Microsoft YaHei", sans-serif; min-height: 100vh; }
+    .topbar {
+      background: linear-gradient(90deg, #1a1a3e, #2d1b69);
+      border-bottom: 1px solid rgba(255,255,255,0.08); padding: 10px 0;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-inner { display:flex; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; padding:0 16px; }
+    .back-link { color:#aaa; text-decoration:none; font-size:0.95rem; display:flex;align-items:center;gap:4px; transition:color 0.2s; }
+    .back-link:hover { color:#fff; }
+    .btn-logout-sm { background:transparent; border:1px solid rgba(255,255,255,0.15); color:#bbb; border-radius:6px; padding:4px 12px; font-size:0.82rem; cursor:pointer; }
+    .btn-logout-sm:hover { border-color:rgba(255,255,255,0.35); color:#fff; }
+
+    .card-glass { background: rgba(22,22,50,0.85); border: 1px solid rgba(108,92,231,0.12); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+    .card-header-modern { font-size:0.95rem; font-weight:700; color:#c4b5fd; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; gap:8px; }
+
+    .form-select-dark {
+      background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); color: #e8e8e8;
+      border-radius: 8px; padding: 9px 14px;
+    }
+    .form-select-dark:focus { border-color: #6c5ce7; outline:none; box-shadow: 0 0 0 3px rgba(108,92,231,0.15); }
+    .form-input-dark {
+      background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); color: #e8e8e8;
+      border-radius: 8px; padding: 9px 14px;
+    }
+    .form-input-dark:focus { border-color: #f39c12; outline:none; box-shadow: 0 0 0 3px rgba(243,156,18,0.15); }
+
+    .btn-grant {
+      background: linear-gradient(135deg, #f39c12, #e74c3c); color: #fff; border: none;
+      border-radius: 10px; padding: 9px 28px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-grant:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(243,156,18,0.4); }
+    .btn-tool { background: rgba(108,92,231,0.15); border: 1px solid rgba(108,92,231,0.3); color: #a78bfa; border-radius: 8px; padding: 5px 14px; font-size: 0.83rem; cursor: pointer; transition: all 0.15s; }
+    .btn-tool:hover { background: rgba(108,92,231,0.25); }
+
+    .student-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 16px; margin-bottom: 7px;
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .student-row:hover { background: rgba(255,255,255,0.06); }
+    .student-row.selected { background: rgba(108,92,231,0.12); border-color: rgba(108,92,231,0.35); }
+
+    .tag-pill { display:inline-block; padding:2px 9px; border-radius:10px; font-size:0.76rem; font-weight:600; margin-right:5px; }
+
+    .rank-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; margin-bottom: 6px;
+      background: rgba(255,255,255,0.02); border-radius: 8px;
+    }
+
+    .container-main { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="/teacher-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回</a>
+    <span style="color:#f39c12;font-weight:700;font-size:1rem;"><i class="bi bi-gem"></i> GM 控制台</span>
+    <div style="display:flex; gap:8px;">
+      <a href="/teacher-homework.html" class="btn-logout-sm" style="text-decoration:none;"><i class="bi bi-journal-text"></i> 作业管理</a>
+      <button class="btn-logout-sm" onclick="logout()">退出</button>
+    </div>
+  </div>
+</div>
+
+<div class="container-main mt-3">
+
+  <!-- 班级选择 -->
+  <div class="card-glass">
+    <div class="card-header-modern"><i class="bi bi-building"></i> 选择班级</div>
+    <select class="form-select-dark w-100" id="classSelect" onchange="loadStats()"></select>
+  </div>
+
+  <!-- 资源发放面板 -->
+  <div class="card-glass">
+    <div class="card-header-modern d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-gift"></i> 资源发放</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-tool" onclick="selectAll()">全选</button>
+        <button class="btn-tool" onclick="deselectAll()">取消</button>
+      </div>
+    </div>
+    <div class="row g-2 align-items-end mb-2">
+      <div class="col-md-3">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">勤学点 (Diligence)</label>
+        <input type="number" class="form-input-dark w-100" id="grantDP" value="10" min="0">
+      </div>
+      <div class="col-md-3">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">经验值 (EXP)</label>
+        <input type="number" class="form-input-dark w-100" id="grantEXP" value="50" min="0">
+      </div>
+      <div class="col-md-3">
+        <label style="font-size:0.84rem;color:#aaa;display:block;margin-bottom:4px;">奖励原因</label>
+        <select class="form-select-dark w-100" id="grantReason" onchange="updateRewardPreview()">
+          <option value="">-- 选择奖励原因 --</option>
+          <optgroup label="英语学科加分">
+            <option value="1" data-points="1">作业全对 + 书写工整（+1 勤学点）</option>
+            <option value="2" data-points="2">作业进步明显（+2 勤学点）</option>
+            <option value="3" data-points="1">按时完成背书任务（+1 勤学点）</option>
+            <option value="4" data-points="2">每周整理错题本（+2 勤学点）</option>
+            <option value="5" data-points="10">英语考试班级前10名（+10 勤学点）</option>
+            <option value="6" data-points="7">英语考试进步前5名（+7 勤学点）</option>
+            <option value="7" data-points="1">担任英语小老师辅导同学（+1 勤学点）</option>
+            <option value="8" data-points="5">英语活动/竞赛参与（+5 勤学点）</option>
+          </optgroup>
+          <optgroup label="班级管理加分">
+            <option value="9" data-points="3">周全勤（无迟到早退）（+3 勤学点）</option>
+            <option value="10" data-points="1">认真完成值日任务（+1 勤学点）</option>
+            <option value="11" data-points="2">主动承担额外劳动（+2 勤学点）</option>
+            <option value="12" data-points="5">班干部认真履职（+5 勤学点）</option>
+            <option value="13" data-points="3">参与班级/学校活动（+3 勤学点）</option>
+            <option value="14" data-points="2">拾金不昧/助人为乐（+2 勤学点）</option>
+            <option value="15" data-points="10">为班级争得荣誉（+10 勤学点）</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <div id="rewardPreview" style="font-size:0.82rem;color:#a78bfa;margin-bottom:6px;"></div>
+        <button class="btn-grant w-100" onclick="grantResources()"><i class="bi bi-send"></i> 发放资源</button>
+      </div>
+    </div>
+    <div style="font-size:0.84rem;color:#888;">已选择：<strong id="selectedCount" style="color:#a78bfa;font-size:1rem;">0</strong> 名学生</div>
+  </div>
+
+  <!-- 学生列表 -->
+  <div class="card-glass">
+    <div class="card-header-modern"><i class="bi bi-people"></i> 学生列表</div>
+    <div id="studentList"><p style="color:#666;">请先选择班级</p></div>
+  </div>
+
+  <!-- 排行榜 -->
+  <div class="card-glass">
+    <div class="card-header-modern"><i class="bi bi-trophy"></i> CP 战力排行 Top 10</div>
+    <div id="leaderboard"></div>
+  </div>
+
+  <!-- 资源发放记录 -->
+  <div class="card-glass">
+    <div class="card-header-modern"><i class="bi bi-clock-history"></i> 资源发放记录</div>
+    <div id="distribLog" style="font-size:0.88rem;">加载中...</div>
+  </div>
+
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+let selectedStudents = new Set();
+let currentClassId = null;
+
+async function api(url, opts = {}) {
+  opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+  const r = await fetch(url, opts);
+  if (r.status === 401 || r.status === 403) return logout();
+  return r.json();
+}
+function logout() { localStorage.clear(); location.href = '/login.html'; }
+
+async function loadClasses() {
+  const classes = await api('/api/classes/my-classes');
+  const sel = document.getElementById('classSelect');
+  if (!classes || !classes.length) return;
+  sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}（${c.invite_code}）</option>`).join('');
+  loadStats();
+}
+
+async function loadStats() {
+  currentClassId = document.getElementById('classSelect').value;
+  selectedStudents.clear();
+  const [students, lb] = await Promise.all([
+    api('/api/gm/students/' + currentClassId),
+    api('/api/pet/leaderboard?classId=' + currentClassId)
+  ]);
+  renderStudents(students || []);
+  renderLeaderboard(lb || []);
+}
+
+function renderStudents(students) {
+  const el = document.getElementById('studentList');
+  if (!students.length) { el.innerHTML = '<p style="color:#666;">班级内暂无学生</p>'; return; }
+  el.innerHTML = students.map(s => `
+    <div class="student-row ${selectedStudents.has(s.id)?'selected':''}" id="row-${s.id}" onclick="toggleSelect(${s.id})">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" class="form-check-input" id="cb-${s.id}" ${selectedStudents.has(s.id)?'checked':''}>
+        <div>
+          <strong style="font-size:0.96rem;">${s.username}</strong>
+          ${s.real_name ? `<span style="color:#a78bfa;font-size:0.82rem;margin-left:6px;">(${s.real_name})</span>` : '<span style="color:#ef4444;font-size:0.82rem;margin-left:6px;">未实名</span>'}
+          ${s.is_hatched ? `<div style="margin-top:3px;">
+            <span class="tag-pill" style="background:${rc(s.rarity)}22;color:${rc(s.rarity)};">${s.rarity||'?'}</span>
+            <span style="color:#ccc;font-size:0.82rem;">${s.species||'?'} Lv.${s.level||1}</span>
+            <span class="tag-pill" style="background:rgba(108,92,231,0.15);color:#a78bfa;">勤学点:${s.diligence_points||0}</span>
+            <span class="tag-pill" style="background:rgba(34,197,94,0.15);color:#4ade80;">EXP:${s.exp||0}</span>
+            <span class="tag-pill" style="background:rgba(251,191,36,0.15);color:#fbbf24;">技能:${s.skill_count||0}</span>
+          </div>` : '<div style="margin-top:3px;color:#666;font-size:0.82rem;">🥚 未孵化宠物蛋</div>'}
+        </div>
+      </div>
+      <button class="btn-tool" style="color:#ef4444;border-color:rgba(239,68,68,0.3);" onclick="event.stopPropagation();deleteStudentAccount(${s.id},'${s.username}')">🗑️ 删除账号</button>
+    </div>`).join('');
+  updateCount();
+}
+
+function renderLeaderboard(lb) {
+  const el = document.getElementById('leaderboard');
+  if (!lb.length) { el.innerHTML = '<p style="color:#666;">暂无数据</p>'; return; }
+  el.innerHTML = lb.slice(0, 10).map((s, i) => {
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1);
+    return `<div class="rank-row" style="flex-wrap:wrap;gap:4px;">
+      <div style="display:flex;align-items:center;gap:6px;min-width:180px;">
+        <span style="font-weight:700;width:36px;display:inline-block;color:${i<3?'#fbbf24':'#888'};">${medal}</span>
+        <strong>${s.username}${s.real_name ? '<span style="color:#888;font-size:0.78rem;margin-left:4px;">('+s.real_name+')</span>' : ''}</strong>
+        ${s.hatched ? `<small style="color:#666;margin-left:4px;">${s.rarity} ${s.species} Lv.${s.level}</small>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="color:#f39c12;font-weight:800;">CP: ${s.cp}</span>
+        ${(s.totalDp > 0 || s.dpAwardCount > 0) ? `<span style="color:#667eea;font-size:0.78rem;" title="累计获得勤学点（含发放记录）">⚡${s.totalDp}<small style="color:#555;">×${s.dpAwardCount}次</small></span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSelect(id) {
+  const cb = document.getElementById('cb-' + id);
+  const row = document.getElementById('row-' + id);
+  if (selectedStudents.has(id)) { selectedStudents.delete(id); cb.checked=false; row.classList.remove('selected'); }
+  else { selectedStudents.add(id); cb.checked=true; row.classList.add('selected'); }
+  updateCount();
+}
+function selectAll() { document.querySelectorAll('.student-row').forEach(r => { const id=parseInt(r.id.replace('row-','')); selectedStudents.add(id); document.getElementById('cb-'+id).checked=true; r.classList.add('selected'); }); updateCount(); }
+function deselectAll() { selectedStudents.clear(); document.querySelectorAll('.student-row').forEach(r => { r.classList.remove('selected'); }); document.querySelectorAll('[id^="cb-"]').forEach(cb => cb.checked=false); updateCount(); }
+function updateCount() { document.getElementById('selectedCount').textContent = selectedStudents.size; }
+
+function updateRewardPreview() {
+  const reasonSelect = document.getElementById('grantReason');
+  const selectedOption = reasonSelect.options[reasonSelect.selectedIndex];
+  const points = parseInt(selectedOption.getAttribute('data-points')) || 0;
+  const previewEl = document.getElementById('rewardPreview');
+  
+  if (points > 0) {
+    previewEl.textContent = `将发放 ${points} 勤学点 + ${points} EXP`;
+    document.getElementById('grantDP').value = points;
+    document.getElementById('grantEXP').value = points;
+  } else {
+    previewEl.textContent = '';
+  }
+}
+
+async function grantResources() {
+  if (!selectedStudents.size) return alert('请先选择学生');
+  const dp = parseInt(document.getElementById('grantDP').value)||0;
+  const xp = parseInt(document.getElementById('grantEXP').value)||0;
+  const reasonSel = document.getElementById('grantReason');
+  const reasonOption = reasonSel.options[reasonSel.selectedIndex];
+  // 取选项文字，去掉末尾的（+N 勤学点）后缀
+  let reason = (reasonOption.textContent || '').replace(/（[^）]*）$/,'').trim();
+  if (!reason) reason = '班级奖励';
+  if (!dp && !xp) return alert('请输入要发放的资源量');
+  
+  // 显示loading状态
+  const btn = document.querySelector('.btn-grant');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> 发放中...';
+  btn.disabled = true;
+  
+  try {
+    const res = await api('/api/gm/grant', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ studentIds:[...selectedStudents], diligencePoints:dp, exp:xp, reason, classId: currentClassId })
+    });
+    if (res) { 
+      alert(res.message); 
+      loadStats();  // 刷新统计和学生列表（看到勤学点/经验值更新）
+    }
+  } catch(e) {
+    alert('发放失败：' + e.message);
+  } finally {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }
+}
+
+// 删除学生账号（含所有数据）
+async function deleteStudentAccount(studentId, username) {
+  if (!confirm('确定要删除学生「' + username + '」的账号吗？\n（账号及所有数据将被永久删除！）')) return;
+  const res = await api('/api/gm/student-pet/' + studentId, { method:'DELETE' });
+  if (res) { alert(res.message || '删除成功'); loadStats(); }
+  else { alert('删除失败'); }
+}
+
+function rc(r) { return {N:'#9ca3af',R:'#60a5fa',SR:'#a78bfa',SSR:'#fbbf24',UR:'#f87171'}[r]||'#888'; }
+
+// 加载资源发放记录
+async function loadDistributionLog() {
+  const el = document.getElementById('distribLog');
+  if (!el) return;
+  el.innerHTML = '<div style="color:#888;padding:12px 0;">加载中...</div>';
+  const log = await api('/api/pet/teacher/distribution-log');
+  if (!log || !log.length) {
+    el.innerHTML = '<div style="color:#666;text-align:center;padding:20px;">暂无发放记录</div>';
+    return;
+  }
+  el.innerHTML = log.map(l => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;margin-bottom:5px;background:rgba(255,255,255,0.02);border-radius:8px;">
+      <div>
+        <span style="color:#a78bfa;font-weight:600;">${l.student_name||'未知'}</span>
+        <span style="color:#f39c12;font-weight:700;margin-left:8px;">+${l.points}</span>
+        <span style="color:#888;font-size:0.82rem;margin-left:6px;">勤学点</span>
+        ${l.reason ? '<div style="color:#666;font-size:0.8rem;margin-top:2px;">📝 '+l.reason+'</div>' : ''}
+      </div>
+      <div style="color:#555;font-size:0.76rem;white-space:nowrap;">${new Date(l.created_at).toLocaleString('zh-CN')}</div>
+    </div>`).join('');
+}
+
+loadClasses();
+loadDistributionLog();
+</script>
+</body>
+</html>

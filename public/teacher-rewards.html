@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>奖励台账 - 教师控制台</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%); color: #e8e8e8; font-family: -apple-system, "Microsoft YaHei", sans-serif; min-height: 100vh; }
+.topbar { background: linear-gradient(90deg, #1a1a3e, #2d1b69); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 10px 0; position: sticky; top: 0; z-index: 100; }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; max-width: 1300px; margin: 0 auto; padding: 0 16px; }
+.brand { font-size: 1.15rem; font-weight: 700; color: #fff; }
+.back-link { color: #aaa; text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+.back-link:hover { color: #fff; }
+.container-main { max-width: 1300px; margin: 0 auto; padding: 16px; }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat-card { background: rgba(30,30,60,0.7); border: 1px solid rgba(108,92,231,0.15); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.stat-value { font-size: 1.5rem; font-weight: 700; }
+.stat-label { font-size: 0.75rem; color: #888; margin-top: 2px; }
+.stat-card.green .stat-value { color: #4ade80; }
+.stat-card.red .stat-value { color: #f87171; }
+.stat-card.blue .stat-value { color: #60a5fa; }
+.stat-card.purple .stat-value { color: #a78bfa; }
+.stat-card.orange .stat-value { color: #fbbf24; }
+.filter-bar { background: rgba(30,30,60,0.5); border: 1px solid rgba(108,92,231,0.1); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.filter-item { display: flex; flex-direction: column; gap: 3px; }
+.filter-item label { font-size: 0.73rem; color: #888; }
+.filter-item select, .filter-item input { background: rgba(20,20,40,0.8); border: 1px solid rgba(108,92,231,0.15); color: #e8e8e8; border-radius: 6px; padding: 5px 8px; font-size: 0.85rem; min-width: 90px; }
+.date-shortcuts { display: flex; gap: 3px; }
+.date-shortcuts button { background: transparent; border: 1px solid rgba(108,92,231,0.2); color: #a78bfa; border-radius: 4px; padding: 3px 8px; font-size: 0.73rem; cursor: pointer; }
+.date-shortcuts button:hover { background: rgba(108,92,231,0.15); }
+.btn-search { background: linear-gradient(135deg, #6c5ce7, #a855f7); border: none; color: #fff; border-radius: 6px; padding: 6px 16px; font-size: 0.85rem; cursor: pointer; }
+.btn-search:hover { box-shadow: 0 4px 16px rgba(108,92,231,0.35); }
+.btn-export { background: transparent; border: 1px solid #4ade80; color: #4ade80; border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+.btn-export:hover { background: rgba(74,222,128,0.1); }
+.tabs { display: flex; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid rgba(108,92,231,0.12); }
+.tab-btn { background: transparent; border: none; color: #888; padding: 8px 18px; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab-btn.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+.tab-btn:hover { color: #ccc; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.table-dark-custom { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+.table-dark-custom th { background: rgba(30,30,60,0.6); padding: 8px 6px; text-align: left; color: #aaa; font-weight: 600; border-bottom: 1px solid rgba(108,92,231,0.15); cursor: pointer; user-select: none; }
+.table-dark-custom th:hover { color: #fff; }
+.table-dark-custom td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.table-dark-custom tr:hover td { background: rgba(108,92,231,0.05); }
+.row-weak { background: rgba(248,113,113,0.08) !important; }
+.row-strong { background: rgba(74,222,128,0.06) !important; }
+.badge-rating { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+.badge-good { background: rgba(74,222,128,0.15); color: #4ade80; }
+.badge-weak { background: rgba(248,113,113,0.15); color: #f87171; }
+.badge-normal { background: rgba(156,163,175,0.1); color: #9ca3af; }
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.chart-box { background: rgba(30,30,60,0.5); border: 1px solid rgba(108,92,231,0.12); border-radius: 12px; padding: 14px; }
+.chart-box h3 { font-size: 0.92rem; color: #ccc; margin-bottom: 10px; }
+.chart-box canvas { max-height: 280px; }
+.pagination-bar { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px 0; font-size: 0.83rem; }
+.pagination-bar button { background: rgba(30,30,60,0.6); border: 1px solid rgba(108,92,231,0.15); color: #ccc; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.pagination-bar button:hover { background: rgba(108,92,231,0.15); }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 999; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { background: #1e1e3c; border: 1px solid rgba(108,92,231,0.2); border-radius: 14px; padding: 20px; max-width: 650px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-box h3 { color: #a78bfa; margin-bottom: 12px; font-size: 1.1rem; }
+.modal-close { float: right; background: none; border: none; color: #888; font-size: 1.3rem; cursor: pointer; }
+.modal-close:hover { color: #fff; }
+select option { background: #1e1e3c; color: #e8e8e8; }
+.export-menu { position: relative; display: inline-block; }
+.export-dropdown { display: none; position: absolute; top: 100%; right: 0; background: #1e1e3c; border: 1px solid rgba(108,92,231,0.2); border-radius: 8px; min-width: 160px; z-index: 10; }
+.export-dropdown.show { display: block; }
+.export-dropdown a { display: block; padding: 8px 14px; color: #ccc; text-decoration: none; font-size: 0.83rem; cursor: pointer; }
+.export-dropdown a:hover { background: rgba(108,92,231,0.1); color: #fff; }
+.page-summary { text-align: right; font-size: 0.73rem; color: #666; padding: 2px 0; }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner"><span class="brand">&#x1f4cb; 奖励台账</span><a href="/teacher-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回教师面板</a></div></div>
+<div class="container-main">
+
+<div class="stats-row" id="statsRow">
+  <div class="stat-card blue"><div class="stat-value" id="statRecords">--</div><div class="stat-label">筛选总记录</div></div>
+  <div class="stat-card purple"><div class="stat-value" id="statDP">--</div><div class="stat-label">勤学点合计</div></div>
+  <div class="stat-card orange"><div class="stat-value" id="statEXP">--</div><div class="stat-label">EXP合计</div></div>
+  <div class="stat-card green"><div class="stat-value" id="statStrong">--</div><div class="stat-label">优等生</div></div>
+  <div class="stat-card red"><div class="stat-value" id="statWeak">--</div><div class="stat-label">薄弱生</div></div>
+  <div class="stat-card"><div class="stat-value" id="statStudents">--</div><div class="stat-label">参评人数</div></div>
+</div>
+
+<div class="filter-bar">
+  <div class="filter-item"><label>班级</label><select id="filterClass" onchange="onFilterChange()"><option value="">全部班级</option></select></div>
+  <div class="filter-item"><label>学生</label><select id="filterStudent" onchange="onFilterChange()"><option value="">全部学生</option></select></div>
+  <div class="filter-item"><label>奖励事由</label><select id="filterReason" onchange="onFilterChange()"><option value="">全部事由</option></select></div>
+  <div class="filter-item"><label>起始日期</label><input type="date" id="filterStart" onchange="onFilterChange()"></div>
+  <div class="filter-item"><label>结束日期</label><input type="date" id="filterEnd" onchange="onFilterChange()"></div>
+  <div class="filter-item"><div class="date-shortcuts">
+    <button onclick="setDateRange('today')">今日</button>
+    <button onclick="setDateRange('week')">本周</button>
+    <button onclick="setDateRange('month')">本月</button>
+    <button onclick="setDateRange('term')">本学期</button>
+    <button onclick="setDateRange('lastMonth')">上月</button>
+  </div></div>
+  <div class="filter-item"><label>表现等级</label><select id="filterRating" onchange="onFilterChange()"><option value="">全部</option><option value="优等生">优等生</option><option value="薄弱生">薄弱生</option></select></div>
+  <div style="display:flex;gap:8px;align-items:flex-end;">
+    <button class="btn-search" onclick="refreshAll()"><i class="bi bi-search"></i> 查询</button>
+    <div class="export-menu">
+      <button class="btn-export" onclick="toggleExportMenu()"><i class="bi bi-download"></i> 导出 &#x25be;</button>
+      <div class="export-dropdown" id="exportDropdown">
+        <a onclick="doExport('detail')">&#x1f4c4; 全量明细导出</a>
+        <a onclick="doExport('summary')">&#x1f4ca; 汇总表导出</a>
+        <a onclick="doExport('student')">&#x1f464; 当前学生导出</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('detail')">&#x1f4cb; 发放明细</button>
+  <button class="tab-btn" onclick="switchTab('summary')">&#x1f465; 学生周期汇总</button>
+  <button class="tab-btn" onclick="switchTab('chart')">&#x1f4ca; 数据分析图表</button>
+</div>
+
+<div class="tab-content active" id="tab-detail">
+  <div style="overflow-x:auto;max-height:500px;overflow-y:auto;">
+    <table class="table-dark-custom" id="detailTable">
+      <thead><tr><th onclick="sortDetail('created_at')">发放时间 &#x21d5;</th><th onclick="sortDetail('student_name')">学生 &#x21d5;</th><th onclick="sortDetail('class_name')">班级 &#x21d5;</th><th onclick="sortDetail('diligence_points')">勤学点 &#x21d5;</th><th onclick="sortDetail('exp')">EXP &#x21d5;</th><th onclick="sortDetail('reason')">事由 &#x21d5;</th><th>老师</th></tr></thead>
+      <tbody id="detailBody"></tbody>
+    </table>
+  </div>
+  <div class="page-summary" id="pageSummary"></div>
+  <div class="pagination-bar" id="pagination"></div>
+</div>
+
+<div class="tab-content" id="tab-summary">
+  <div style="overflow-x:auto;max-height:500px;overflow-y:auto;">
+    <table class="table-dark-custom" id="summaryTable">
+      <thead><tr><th onclick="sortSummary('student_name')">学生 &#x21d5;</th><th onclick="sortSummary('class_name')">班级 &#x21d5;</th><th onclick="sortSummary('total_dp')">总勤学点 &#x21d5;</th><th onclick="sortSummary('total_exp')">总EXP &#x21d5;</th><th onclick="sortSummary('reward_count')">获奖次数 &#x21d5;</th><th>均次得分</th><th>评级</th><th>操作</th></tr></thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="tab-content" id="tab-chart">
+  <div class="chart-grid">
+    <div class="chart-box"><h3>&#x1f3c6; 得分排行榜 Top20</h3><canvas id="chartRank"></canvas></div>
+    <div class="chart-box"><h3>&#x1f4c8; 每日平均得分走势</h3><canvas id="chartDaily"></canvas></div>
+    <div class="chart-box"><h3>&#x1f464; 单学生每日得分</h3><div style="margin-bottom:6px;"><select id="chartStudent" onchange="loadStudentTrend()" style="background:rgba(20,20,40,0.8);border:1px solid rgba(108,92,231,0.15);color:#e8e8e8;border-radius:6px;padding:4px 8px;"><option value="">-- 选择学生 --</option></select></div><canvas id="chartTrend"></canvas></div>
+    <div class="chart-box"><h3>&#x1f369; 奖励事由分布</h3><canvas id="chartReason"></canvas></div>
+  </div>
+</div>
+
+</div>
+
+<div class="modal-overlay" id="studentModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('studentModal').classList.remove('show')">&times;</button>
+    <h3 id="modalTitle">学生奖励明细</h3>
+    <div style="margin-bottom:8px;font-size:0.83rem;color:#aaa;" id="modalTotals"></div>
+    <div style="overflow-x:auto;max-height:380px;overflow-y:auto;"><table class="table-dark-custom"><thead><tr><th>时间</th><th>勤学点</th><th>EXP</th><th>事由</th><th>老师</th></tr></thead><tbody id="modalBody"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+var state = { tab: 'detail', detailPage: 1, detailSort: 'created_at', detailOrder: 'DESC', summarySort: 'total_dp', summaryOrder: 'DESC', detailData: [], summaryData: [], charts: {} };
+
+function getToken() { return localStorage.getItem('token') || localStorage.getItem('FARM_TOKEN') || sessionStorage.getItem('token'); }
+function getAuthHeaders() { var h = { 'Content-Type': 'application/json' }; var t = getToken(); if (t) h['Authorization'] = 'Bearer ' + t; return h; }
+async function api(url, opts) { opts = opts || {}; opts.headers = Object.assign(getAuthHeaders(), opts.headers || {}); if (opts.body && typeof opts.body === 'object') opts.body = JSON.stringify(opts.body); var r = await fetch(url, opts); var d = await r.json(); if (r.ok) return d; throw new Error(d.error || 'HTTP ' + r.status); }
+
+function fmtDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+function setDateRange(range) {
+  var now = new Date(), s, e, d;
+  if (range === 'today') { s = e = fmtDate(now); }
+  else if (range === 'week') { d = now.getDay() || 7; s = fmtDate(new Date(now - (d - 1) * 86400000)); e = fmtDate(now); }
+  else if (range === 'month') { s = fmtDate(new Date(now.getFullYear(), now.getMonth(), 1)); e = fmtDate(now); }
+  else if (range === 'term') { var m = now.getMonth(); s = fmtDate(new Date(now.getFullYear(), m < 2 ? 0 : m < 8 ? 2 : 8, 1)); e = fmtDate(now); }
+  else if (range === 'lastMonth') { s = fmtDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)); e = fmtDate(new Date(now.getFullYear(), now.getMonth(), 0)); }
+  document.getElementById('filterStart').value = s;
+  document.getElementById('filterEnd').value = e;
+  refreshAll();
+}
+
+function getFilter() {
+  return {
+    classId: document.getElementById('filterClass').value,
+    studentId: document.getElementById('filterStudent').value,
+    reason: document.getElementById('filterReason').value,
+    startDate: document.getElementById('filterStart').value,
+    endDate: document.getElementById('filterEnd').value,
+    rating: document.getElementById('filterRating').value
+  };
+}
+
+function buildQuery(extra) {
+  var f = getFilter(), q = [];
+  if (f.classId) q.push('classId=' + f.classId);
+  if (f.studentId) q.push('studentId=' + f.studentId);
+  if (f.reason) q.push('reason=' + encodeURIComponent(f.reason));
+  if (f.startDate) q.push('startDate=' + f.startDate);
+  if (f.endDate) q.push('endDate=' + f.endDate);
+  if (extra) q = q.concat(extra);
+  return q.join('&');
+}
+
+async function onFilterChange() {
+  var cid = document.getElementById('filterClass').value, sid = document.getElementById('filterStudent');
+  sid.innerHTML = '<option value="">全部学生</option>';
+  if (cid) { try { var students = await api('/api/teacher-rewards/students/' + cid); students.forEach(function(s) { sid.innerHTML += '<option value="' + s.id + '">' + (s.real_name || s.username) + '</option>'; }); } catch(e) {} }
+  refreshAll();
+}
+
+async function loadStats() {
+  try {
+    var f = getFilter(), q = [];
+    ['classId','studentId','reason','startDate','endDate'].forEach(function(k) { if (f[k]) q.push(k + '=' + (k === 'reason' ? encodeURIComponent(f[k]) : f[k])); });
+    var data = await api('/api/teacher-rewards/stats?' + q.join('&'));
+    document.getElementById('statRecords').textContent = data.totalRecords;
+    document.getElementById('statDP').textContent = data.totalDP;
+    document.getElementById('statEXP').textContent = data.totalEXP;
+    document.getElementById('statStudents').textContent = data.totalStudents;
+    document.getElementById('statStrong').textContent = data.strongStudents;
+    document.getElementById('statWeak').textContent = data.weakStudents;
+  } catch(e) { console.error(e); }
+}
+
+function renderPagination(total, page, ps, fn) {
+  var pages = Math.ceil(total / ps);
+  if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+  var html = '<button ' + (page <= 1 ? 'disabled' : '') + ' onclick="' + fn + '(' + (page - 1) + ')">&#x25c0;</button>';
+  for (var i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 2) html += '<button style="' + (i === page ? 'background:rgba(108,92,231,0.3)' : '') + '" onclick="' + fn + '(' + i + ')">' + i + '</button>';
+    else if (i === page - 3 || i === page + 3) html += '<span>...</span>';
+  }
+  html += '<button ' + (page >= pages ? 'disabled' : '') + ' onclick="' + fn + '(' + (page + 1) + ')">&#x25b6;</button>';
+  html += ' <span>共 ' + pages + ' 页 / ' + total + ' 条</span>';
+  document.getElementById('pagination').innerHTML = html;
+}
+
+async function loadDetail(page) {
+  page = page || 1; state.detailPage = page;
+  try {
+    var res = await api('/api/teacher-rewards/records?' + buildQuery(['page=' + page, 'pageSize=50']));
+    state.detailData = res.records;
+    renderDetailTable(res.records);
+    renderPagination(res.total, res.page, res.pageSize, 'loadDetail');
+    document.getElementById('pageSummary').textContent = '本页 ' + res.records.length + ' 条（全量 ' + res.total + ' 条）';
+  } catch(e) { console.error(e); }
+}
+
+function renderDetailTable(data) {
+  var html = '';
+  data.forEach(function(r) { html += '<tr><td>' + (r.created_at || '').slice(0, 16) + '</td><td>' + r.student_name + '</td><td>' + (r.class_name || '') + '</td><td>' + r.diligence_points + '</td><td>' + r.exp + '</td><td>' + r.reason + '</td><td>' + (r.teacher_name || '') + '</td></tr>'; });
+  document.getElementById('detailBody').innerHTML = html || '<tr><td colspan="7" style="text-align:center;color:#666;">暂无数据</td></tr>';
+}
+
+function sortDetail(field) {
+  if (state.detailSort === field) state.detailOrder = state.detailOrder === 'ASC' ? 'DESC' : 'ASC';
+  else { state.detailSort = field; state.detailOrder = 'ASC'; }
+  var data = state.detailData.slice();
+  data.sort(function(a, b) { var va = a[field] || 0, vb = b[field] || 0; return typeof va === 'string' ? (state.detailOrder === 'ASC' ? va.localeCompare(vb) : vb.localeCompare(va)) : (state.detailOrder === 'ASC' ? va - vb : vb - va); });
+  renderDetailTable(data);
+}
+
+async function loadSummary(sortBy, sortOrder) {
+  try {
+    var res = await api('/api/teacher-rewards/summary?' + buildQuery(['sortBy=' + (sortBy || state.summarySort), 'sortOrder=' + (sortOrder || state.summaryOrder)]));
+    state.summaryData = res.students;
+    renderSummaryTable(res.students);
+  } catch(e) { console.error(e); }
+}
+
+function renderSummaryTable(students) {
+  var ratingFilter = document.getElementById('filterRating').value, html = '';
+  students.forEach(function(s) {
+    if (ratingFilter && s.rating !== ratingFilter) return;
+    var bg = s.rating === '优等生' ? 'badge-good' : s.rating === '薄弱生' ? 'badge-weak' : 'badge-normal';
+    var cls = s.rating === '薄弱生' ? ' row-weak' : s.rating === '优等生' ? ' row-strong' : '';
+    html += '<tr class="' + cls + '"><td>' + s.student_name + '</td><td>' + (s.class_name||'') + '</td><td>' + s.total_dp + '</td><td>' + s.total_exp + '</td><td>' + s.reward_count + '</td><td>' + s.avgDaily + '</td><td><span class="badge-rating ' + bg + '">' + s.rating + '</span></td><td><button style="background:rgba(108,92,231,0.15);border:1px solid rgba(108,92,231,0.2);color:#a78bfa;border-radius:4px;padding:2px 10px;font-size:0.76rem;cursor:pointer;" onclick="openStudentDetail(' + s.student_id + ',\'' + (s.student_name||'') + '\')">查看</button></td></tr>';
+  });
+  document.getElementById('summaryBody').innerHTML = html || '<tr><td colspan="8" style="text-align:center;color:#666;">暂无数据</td></tr>';
+}
+
+function sortSummary(field) {
+  state.summarySort = field; state.summaryOrder = state.summaryOrder === 'ASC' ? 'DESC' : 'ASC';
+  loadSummary(field, state.summaryOrder);
+}
+
+async function openStudentDetail(sid, name) {
+  document.getElementById('modalTitle').textContent = name + ' - 奖励明细';
+  try {
+    var f = getFilter();
+    var res = await api('/api/teacher-rewards/student-detail/' + sid + '?startDate=' + f.startDate + '&endDate=' + f.endDate);
+    document.getElementById('modalTotals').textContent = '共 ' + res.totals.count + ' 条 | 勤学点 ' + res.totals.dp + ' | EXP ' + res.totals.texp;
+    var html = '';
+    res.records.forEach(function(r) { html += '<tr><td>' + r.created_at.slice(0, 16) + '</td><td>' + r.diligence_points + '</td><td>' + r.exp + '</td><td>' + r.reason + '</td><td>' + (r.teacher_name||'') + '</td></tr>'; });
+    document.getElementById('modalBody').innerHTML = html || '<tr><td colspan="5">无记录</td></tr>';
+    document.getElementById('studentModal').classList.add('show');
+  } catch(e) { console.error(e); }
+}
+
+function destroyChart(id) { try { if (state.charts[id]) { state.charts[id].destroy(); delete state.charts[id]; } } catch(e) {} }
+
+// 安全创建图表
+function safeChart(canvasId, config, chartKey) {
+  if (typeof Chart === 'undefined') { console.error('Chart.js 未加载，图表无法显示'); return null; }
+  try {
+    var canvas = document.getElementById(canvasId);
+    if (!canvas) { console.warn('Canvas not found: ' + canvasId); return null; }
+    destroyChart(chartKey);
+    var chart = new Chart(canvas, config);
+    state.charts[chartKey] = chart;
+    return chart;
+  } catch(e) { console.error('Chart creation failed (' + canvasId + '):', e.message); return null; }
+}
+
+// 图表x轴日期配置
+function dateAxisConfig() {
+  return {
+    ticks: {
+      color: '#888',
+      maxTicksLimit: 12,
+      maxRotation: 45,
+      minRotation: 0,
+      autoSkip: true,
+      autoSkipPadding: 4
+    }
+  };
+}
+
+async function loadCharts() {
+  var f = getFilter();
+  if (!f.startDate || !f.endDate) return;
+  try {
+    var res = await api('/api/teacher-rewards/summary?' + buildQuery());
+    state.summaryData = res.students;
+    var sel = document.getElementById('chartStudent');
+    sel.innerHTML = '<option value="">-- 选择学生 --</option>';
+    res.students.forEach(function(s) { sel.innerHTML += '<option value="' + s.student_id + '">' + s.student_name + '</option>'; });
+
+    var top20 = res.students.slice(0, 20);
+    safeChart('chartRank', {
+      type: 'bar', data: { labels: top20.map(function(s) { return s.student_name; }), datasets: [{ label: '总勤学点', data: top20.map(function(s) { return s.total_dp; }), backgroundColor: 'rgba(108,92,231,0.6)', borderRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#aaa' } } }, scales: { x: { ticks: { color: '#888', maxRotation: 45, autoSkip: true } }, y: { ticks: { color: '#888' }, beginAtZero: true } } }
+    }, 'rank');
+
+    var reasonMap = {};
+    (state.detailData || []).forEach(function(r) { var k = r.reason || '其他'; reasonMap[k] = (reasonMap[k] || 0) + 1; });
+    var colors = ['#6c5ce7','#a855f7','#f59e0b','#4ade80','#f87171','#60a5fa','#34d399','#fbbf24','#fb7185','#818cf8','#2dd4bf','#e879f9','#a3e635','#c084fc','#67e8f9'];
+    var rk = Object.keys(reasonMap), rv = Object.values(reasonMap);
+    safeChart('chartReason', {
+      type: 'doughnut', data: { labels: rk, datasets: [{ data: rv, backgroundColor: colors.slice(0, rk.length || 1) }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#aaa', font: { size: 10 } } } } }
+    }, 'reason');
+
+    try { await loadDailyTrend(); } catch(e) { console.warn('Daily trend chart failed:', e.message); }
+
+  } catch(e) { console.error(e); }
+}
+
+async function loadDailyTrend() {
+  var f = getFilter(), dq = 'startDate=' + f.startDate + '&endDate=' + f.endDate + '&pageSize=200';
+  if (f.classId) dq += '&classId=' + f.classId;
+  try {
+    var res = await api('/api/teacher-rewards/records?' + dq);
+    var dm = {}, dc = {};
+    res.records.forEach(function(r) { var d = (r.created_at||'').slice(0,10); dm[d] = (dm[d]||0) + (r.diligence_points||0); dc[d] = (dc[d]||0) + 1; });
+    var dates = Object.keys(dm).sort(), avgs = dates.map(function(d) { return dm[d] / (dc[d]||1); });
+    if (dates.length === 0) return;
+    safeChart('chartDaily', {
+      type: 'line', data: { labels: dates, datasets: [{ label: '日均勤学点', data: avgs, borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.1)', fill: true, tension: 0.3 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#aaa' } } }, scales: { x: dateAxisConfig(), y: { ticks: { color: '#888' }, beginAtZero: true } } }
+    }, 'daily');
+  } catch(e) { console.error(e); }
+}
+
+async function loadStudentTrend() {
+  var sid = document.getElementById('chartStudent').value;
+  if (!sid) return;
+  var f = getFilter();
+  try {
+    var res = await api('/api/teacher-rewards/student-detail/' + sid + '?startDate=' + f.startDate + '&endDate=' + f.endDate);
+    var dm = {};
+    res.records.forEach(function(r) { var d = (r.created_at||'').slice(0,10); dm[d] = (dm[d]||0) + (r.diligence_points||0); });
+    var dates = Object.keys(dm).sort(), vals = dates.map(function(d) { return dm[d]; });
+    if (dates.length === 0) return;
+    safeChart('chartTrend', {
+      type: 'line', data: { labels: dates, datasets: [{ label: res.student.name, data: vals, borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.1)', fill: true, tension: 0.3, pointRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#aaa' } } }, scales: { x: dateAxisConfig(), y: { ticks: { color: '#888' }, beginAtZero: true } } }
+    }, 'trend');
+  } catch(e) { console.error(e); }
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+  var idx = tab === 'detail' ? 0 : tab === 'summary' ? 1 : 2;
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'detail') loadDetail(state.detailPage);
+  else if (tab === 'summary') loadSummary();
+  else if (tab === 'chart') { loadCharts(); loadDetail(1); }
+}
+
+function toggleExportMenu() { document.getElementById('exportDropdown').classList.toggle('show'); }
+function doExport(type) { document.getElementById('exportDropdown').classList.remove('show'); window.open('/api/teacher-rewards/export?' + buildQuery(['type=' + type]) + '&startDate=' + document.getElementById('filterStart').value + '&endDate=' + document.getElementById('filterEnd').value, '_blank'); }
+function refreshAll() { loadStats(); if (state.tab === 'detail') loadDetail(1); else if (state.tab === 'summary') loadSummary(); else if (state.tab === 'chart') { loadCharts(); loadDetail(1); } }
+
+document.addEventListener('click', function(e) { if (!e.target.closest('.export-menu')) document.getElementById('exportDropdown').classList.remove('show'); });
+init();
+async function init() {
+  try { var classes = await api('/api/teacher-rewards/classes'); classes.forEach(function(c) { document.getElementById('filterClass').innerHTML += '<option value="' + c.id + '">' + c.name + '</option>'; }); } catch(e) {}
+  try { var dict = await api('/api/teacher-rewards/reason-dict'); dict.forEach(function(d) { document.getElementById('filterReason').innerHTML += '<option value="' + d.name + '">' + d.name + '</option>'; }); } catch(e) {}
+  setDateRange('term');
+}
+</script>
+</body>
+</html>

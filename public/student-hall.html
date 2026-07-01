@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勤学大陆 · 学生大厅</title>
+<style>
+:root {
+  --bg-deep: #0a0e1a;
+  --bg-card: rgba(18,22,45,0.85);
+  --bg-card-hover: rgba(25,30,60,0.9);
+  --border: rgba(100,80,220,0.18);
+  --border-hover: rgba(140,120,255,0.45);
+  --accent: #8b7cf6;
+  --accent-glow: rgba(139,124,246,0.25);
+  --gold: #f0c040;
+  --text: #d8d8e8;
+  --text-dim: #7a7a9a;
+  --danger: #e05570;
+  --success: #40c090;
+  --unlock-glow: 0 0 20px rgba(240,192,64,0.5);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: linear-gradient(170deg, #080c1f 0%, #111632 30%, #0a1030 60%, #0d0f1f 100%);
+  color: var(--text);
+  font-family: -apple-system, "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+/* 粒子背景 */
+body::before {
+  content: '';
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(100,80,220,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 60%, rgba(240,192,64,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 90%, rgba(64,192,144,0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══ 顶栏 ═══ */
+.topbar {
+  position: sticky; top:0; z-index:100;
+  background: rgba(10,14,30,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.brand-area { display:flex; align-items:center; gap:10px; }
+.brand-icon { font-size:1.6rem; animation: float 2.5s ease-in-out infinite; }
+.brand-text { font-size:1.1rem; font-weight:700; color:#fff; letter-spacing:1px; }
+.brand-sub { font-size:0.7rem; color:var(--text-dim); }
+
+/* 伴生宠状态 */
+.pet-status {
+  display:flex; align-items:center; gap:18px;
+  background: rgba(20,24,50,0.7);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 18px;
+  flex-wrap: wrap;
+}
+.pet-avatar { font-size:2rem; position:relative; animation: bounce 1.8s ease-in-out infinite; }
+.pet-avatar.weak { animation-duration: 3s; opacity:0.7; }
+.pet-avatar.sick { animation: shake 0.5s ease-in-out infinite; filter:grayscale(60%); }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-2px)} 75%{transform:translateX(2px)} }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+
+.pet-info { display:flex; flex-direction:column; gap:1px; }
+.pet-name { font-size:0.9rem; font-weight:700; color:#fff; }
+.pet-lv { font-size:0.7rem; color:var(--gold); }
+.stat-row { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.stat-item { display:flex; align-items:center; gap:4px; font-size:0.78rem; }
+.stat-icon { font-size:0.9rem; }
+.stat-bar-wrap { width:60px; height:5px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
+.stat-bar-fill { height:100%; border-radius:3px; transition: width 0.6s ease; }
+.stat-bar-fill.satiety { background:linear-gradient(90deg, #f08040, #f0c040); }
+.stat-bar-fill.mood { background:linear-gradient(90deg, #40a0f0, #80c0ff); }
+.stat-bar-fill.health { background:linear-gradient(90deg, #40c070, #60e090); }
+
+/* ═══ 主布局 ═══ */
+.main-container {
+  position:relative; z-index:1;
+  max-width:920px; margin:0 auto;
+  padding: 24px 20px 120px;
+}
+
+/* 分区标题 */
+.section-header {
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:16px; margin-top:8px;
+}
+.section-header h2 { font-size:1rem; font-weight:600; color:rgba(255,255,255,0.7); }
+.section-line { flex:1; height:1px; background:var(--border); }
+
+/* ═══ 功能卡片网格 ═══ */
+.card-grid {
+  display:grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom:20px;
+}
+@media (max-width:640px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 16px 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  user-select: none;
+}
+.feature-card:hover:not(.locked) {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(100,80,220,0.15);
+}
+.feature-card.unlocked .card-icon { font-size:2.4rem; margin-bottom:10px; transition:transform 0.3s; }
+.feature-card.unlocked:hover .card-icon { transform: scale(1.1); }
+.feature-card .card-label { font-size:0.95rem; font-weight:700; color:#fff; margin-bottom:3px; }
+.feature-card .card-hint {
+  font-size:0.7rem; color:var(--text-dim);
+  min-height:16px;
+}
+
+/* 锁定态 */
+.feature-card.locked {
+  cursor: default;
+  filter: grayscale(30%);
+  opacity: 0.62;
+  border-style: dashed;
+}
+.feature-card.locked .card-icon { font-size:2.2rem; margin-bottom:8px; opacity:0.5; }
+.feature-card.locked .card-label { color: var(--text-dim); font-size:0.85rem; }
+.lv-badge {
+  display: inline-block;
+  font-size:0.58rem;
+  font-weight:700;
+  color: var(--text-dim);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 2px 10px;
+  letter-spacing: 0.5px;
+}
+/* 差1级即将解锁 */
+.feature-card.near-unlock {
+  opacity: 0.78;
+  border-color: rgba(240,192,64,0.2);
+  animation: nearGlow 3s ease-in-out infinite;
+}
+@keyframes nearGlow {
+  0%,100% { box-shadow: 0 0 0 rgba(240,192,64,0); }
+  50% { box-shadow: 0 0 12px rgba(240,192,64,0.12); }
+}
+
+/* 新解锁 */
+.feature-card.just-unlocked {
+  border-color: var(--gold) !important;
+  animation: unlockPulse 1.5s ease-out 3;
+  box-shadow: var(--unlock-glow);
+}
+@keyframes unlockPulse {
+  0% { box-shadow: 0 0 0 rgba(240,192,64,0); }
+  50% { box-shadow: 0 0 30px rgba(240,192,64,0.5); }
+  100% { box-shadow: 0 0 0 rgba(240,192,64,0); }
+}
+.just-unlocked .new-badge {
+  position: absolute; top:8px; right:8px;
+  background: var(--gold); color:#1a1a2e;
+  font-size:0.65rem; font-weight:700;
+  padding:2px 8px; border-radius:10px;
+  animation: badgePop 0.4s ease;
+}
+@keyframes badgePop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+
+/* 红点提醒 */
+.red-dot {
+  position: absolute; top:10px; right:10px;
+  width:9px; height:9px;
+  background: #e05050; border-radius:50%;
+  box-shadow: 0 0 8px rgba(224,80,80,0.5);
+}
+
+/* ═══ 文翁助手 ═══ */
+.wenwong-area {
+  position: fixed; bottom:20px; right:20px; z-index:200;
+  display:flex; flex-direction:column; align-items:flex-end;
+  gap:8px;
+}
+.wenwong-bubble {
+  background: rgba(25,22,60,0.95);
+  border: 1px solid rgba(140,120,255,0.3);
+  border-radius: 16px 16px 4px 16px;
+  padding: 12px 16px;
+  max-width: 260px;
+  font-size:0.82rem;
+  color: #d0c8f0;
+  line-height:1.5;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  animation: bubbleIn 0.4s ease;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.wenwong-bubble:hover { border-color: rgba(140,120,255,0.6); }
+@keyframes bubbleIn { 0%{opacity:0;transform:translateY(10px)} 100%{opacity:1;transform:translateY(0)} }
+.wenwong-avatar {
+  width:52px; height:52px;
+  background: linear-gradient(135deg, #6c5ce7, #a855f7);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.8rem;
+  box-shadow: 0 4px 16px rgba(108,92,231,0.35);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.wenwong-avatar:hover { transform: scale(1.08); }
+
+/* 聊天面板 */
+.chat-panel {
+  display:none;
+  position: fixed; bottom:80px; right:20px; z-index:210;
+  background: rgba(18,16,45,0.97);
+  border: 1px solid rgba(140,120,255,0.3);
+  border-radius: 16px;
+  width: 340px; max-height: 460px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  flex-direction:column;
+  overflow: hidden;
+}
+.chat-panel.open { display:flex; }
+.chat-header {
+  padding: 12px 16px;
+  background: rgba(30,25,60,0.8);
+  border-bottom: 1px solid var(--border);
+  font-weight:700; font-size:0.9rem;
+  display:flex; align-items:center; gap:8px;
+}
+.chat-close { margin-left:auto; cursor:pointer; font-size:1.2rem; color:var(--text-dim); background:none; border:none; }
+.chat-close:hover { color:#fff; }
+.chat-messages {
+  flex:1; overflow-y:auto; padding:12px;
+  display:flex; flex-direction:column; gap:10px;
+  max-height:300px;
+}
+.chat-msg { font-size:0.82rem; line-height:1.5; padding:8px 12px; border-radius:12px; max-width:85%; }
+.chat-msg.wenwong { background:rgba(108,92,231,0.15); align-self:flex-start; border-bottom-left-radius:4px; }
+.chat-msg.user { background:rgba(64,192,144,0.12); align-self:flex-end; border-bottom-right-radius:4px; }
+.chat-input-area {
+  display:flex; gap:8px; padding:10px 12px;
+  border-top: 1px solid var(--border);
+}
+.chat-input-area input {
+  flex:1; background:rgba(255,255,255,0.05); border:1px solid var(--border);
+  border-radius:8px; padding:8px 12px; color:#fff; font-size:0.82rem; outline:none;
+}
+.chat-input-area input::placeholder { color:var(--text-dim); }
+.chat-send {
+  background:var(--accent); color:#fff; border:none;
+  border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; font-size:0.82rem;
+}
+.chat-send:hover { opacity:0.85; }
+
+/* ═══ 学业面板 ═══ */
+.academic-panel {
+  display:none;
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background: rgba(0,0,0,0.6);
+  z-index:300;
+  align-items:center; justify-content:center;
+}
+.academic-panel.open { display:flex; }
+.academic-inner {
+  background: rgba(18,16,40,0.98);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: 90%; max-width: 600px; max-height: 80vh;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+}
+.academic-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.academic-header h2 { font-size:1.1rem; color:#fff; display:flex; align-items:center; gap:8px; }
+.academic-close { margin-left:auto; background:none; border:none; color:var(--text-dim); font-size:1.4rem; cursor:pointer; }
+.academic-close:hover { color:#fff; }
+.tab-bar { display:flex; gap:0; padding:0 20px; border-bottom:1px solid var(--border); }
+.tab-btn {
+  padding:10px 20px; background:none; border:none; color:var(--text-dim);
+  font-size:0.85rem; cursor:pointer; border-bottom:2px solid transparent;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color:#fff; }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-content { display:none; padding:20px; overflow-y:auto; flex:1; }
+.tab-content.active { display:block; }
+.tab-content .placeholder { text-align:center; color:var(--text-dim); padding:40px 0; font-size:0.9rem; }
+
+/* 加载态 */
+.loading-dots::after {
+  content: '';
+  animation: dots 1.4s infinite;
+}
+@keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+/* 退出按钮 */
+.btn-logout {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text-dim);
+  border-radius: 8px; padding: 5px 14px;
+  font-size:0.78rem; cursor:pointer; transition:all 0.2s;
+}
+.btn-logout:hover { color:#fff; border-color:rgba(255,255,255,0.3); }
+
+/* 每日修炼指示器 */
+.train-indicator {
+  display: inline-flex; align-items: center; gap:4px;
+  font-size:0.7rem; color: var(--text-dim);
+  background: rgba(255,255,255,0.04);
+  padding: 2px 10px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.06);
+  cursor: pointer; transition: all 0.2s;
+}
+.train-indicator:hover { border-color: var(--accent); color: #fff; }
+.train-indicator.done { color: var(--success); border-color: rgba(64,192,144,0.3); }
+.train-indicator.undone { color: var(--gold); border-color: rgba(240,192,64,0.2); animation: pulseHint 2s ease-in-out infinite; }
+@keyframes pulseHint { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* 训练打卡反馈 */
+.train-feedback {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(20,14,50,0.95);
+  border: 1px solid var(--accent);
+  border-radius: 16px; padding: 20px 32px;
+  font-size:1rem; color:#fff;
+  z-index: 500;
+  pointer-events: none;
+  opacity:0; transition: opacity 0.3s ease;
+  box-shadow: 0 8px 32px rgba(100,80,220,0.3);
+  text-align:center;
+}
+.train-feedback.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ═══ 顶栏 ═══ -->
+<header class="topbar">
+  <div class="brand-area">
+    <span class="brand-icon">🏰</span>
+    <div>
+      <div class="brand-text">勤 学 大 陆</div>
+      <div class="brand-sub" id="studentName">加载中...</div>
+    </div>
+  </div>
+
+  <div class="pet-status" id="petStatusBar">
+    <div class="pet-avatar" id="petAvatar">🥚</div>
+    <div class="pet-info">
+      <span class="pet-name" id="petName">契约之魂</span>
+      <span class="pet-lv" id="petLevel">Lv.0</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat-item">
+        <span class="stat-icon">🍎</span>
+        <div class="stat-bar-wrap"><div class="stat-bar-fill satiety" id="satietyBar" style="width:80%"></div></div>
+        <span style="font-size:0.7rem;color:#f0c040" id="satietyVal">80</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-icon">😊</span>
+        <div class="stat-bar-wrap"><div class="stat-bar-fill mood" id="moodBar" style="width:90%"></div></div>
+        <span style="font-size:0.7rem;color:#80c0ff" id="moodVal">90</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-icon">❤️</span>
+        <div class="stat-bar-wrap"><div class="stat-bar-fill health" id="healthBar" style="width:85%"></div></div>
+        <span style="font-size:0.7rem;color:#60e090" id="healthVal">85</span>
+      </div>
+      <div class="train-indicator" id="trainIndicator" onclick="goTrain()" title="去单词修炼">
+        📖 修炼 <span id="trainCount">0/3</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-logout" onclick="doLogout()">退出</button>
+</header>
+
+<!-- ═══ 主内容 ═══ -->
+<div class="main-container">
+
+  <!-- 功能区 -->
+  <div class="section-header"><h2>🎯 功能区</h2><div class="section-line"></div></div>
+  <div class="card-grid" id="featureGrid">
+    <!-- JS 动态生成 -->
+  </div>
+
+</div>
+
+<!-- ═══ 文翁助手 ═══ -->
+<div class="wenwong-area">
+  <div class="wenwong-bubble" id="wenwongBubble" onclick="toggleChat()">
+    初次见面！老夫是文翁 🦉<br>勤学大陆的守护者...
+  </div>
+  <div class="wenwong-avatar" onclick="toggleChat()">🦉</div>
+
+  <div class="chat-panel" id="chatPanel">
+    <div class="chat-header">
+      🦉 文翁
+      <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg wenwong">初次见面！老夫是文翁，勤学大陆的守护者。有什么想问的尽管开口～</div>
+    </div>
+    <div class="chat-input-area">
+      <input id="chatInput" placeholder="问文翁..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" onclick="sendChat()">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 修炼反馈弹层 ═══ -->
+<div class="train-feedback" id="trainFeedback"></div>
+
+<!-- ═══ 学业面板 ═══ -->
+<div class="academic-panel" id="academicPanel">
+  <div class="academic-inner">
+    <div class="academic-header">
+      <h2>📋 学业面板</h2>
+      <button class="academic-close" onclick="closeAcademic()">✕</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('classTab','class')">🏫 我的班级</button>
+      <button class="tab-btn" onclick="switchTab('homeworkTab','homework')">📝 我的作业</button>
+      <button class="tab-btn" onclick="switchTab('gradesTab','grades')">📊 我的成绩</button>
+    </div>
+    <div class="tab-content active" id="classTab"><div class="placeholder">加载中<span class="loading-dots"></span></div></div>
+    <div class="tab-content" id="homeworkTab"><div class="placeholder">加载中<span class="loading-dots"></span></div></div>
+    <div class="tab-content" id="gradesTab"><div class="placeholder">加载中<span class="loading-dots"></span></div></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  全局状态
+// ═══════════════════════════════════════════════════════
+const STATE = {
+  token: null,
+  userId: null,
+  username: null,
+  pet: { level:0, satiety:80, mood:90, health:85, name:'契约之魂', form:'egg' },
+  greeting: null,
+  newlyUnlocked: []  // 本轮刚解锁的卡片
+};
+
+// ═══════════════════════════════════════════════════════
+//  功能卡片定义
+// ═══════════════════════════════════════════════════════
+const FEATURES = [
+  { id:'academic', icon:'📋', label:'学业面板', hint:'班级·作业·成绩', unlockLv:0, action:'openAcademic' },
+  { id:'train',    icon:'📖', label:'单词修炼', hint:'每日训练·获取经验', unlockLv:1, action:'goTrain' },
+  { id:'contract', icon:'🐉', label:'学魂契约', hint:'唤醒伴生宠·养成',     unlockLv:0, href:'student-pet.html' },
+  { id:'garden',   icon:'🏡', label:'灵田花园', hint:'种灵果·收获·喂养',  unlockLv:3, href:'student-farm.html' },
+  { id:'capture',  icon:'🎯', label:'野外捕捉', hint:'抓捕野生学魂',       unlockLv:4, href:'student-farm.html#capture' },
+  { id:'pokedex',  icon:'📖', label:'学魂图鉴', hint:'已捕获图鉴',         unlockLv:5, href:'pokedex.html' },
+  { id:'shop',     icon:'🏪', label:'勤学商店', hint:'勤学点消费',         unlockLv:6, href:'#' },
+  { id:'rank',     icon:'🏆', label:'排行榜',   hint:'同学排行·记录日志', unlockLv:7, href:'#' },
+  { id:'database', icon:'🔍', label:'数据面板', hint:'自助数据查询',       unlockLv:8, href:'#' },
+  { id:'battle',   icon:'⚔️', label:'学魂战斗', hint:'出战对局',          unlockLv:9, href:'#' },
+  { id:'trials',   icon:'🌟', label:'传说试炼', hint:'终极挑战',          unlockLv:10, href:'#' },
+];
+
+// ═══════════════════════════════════════════════════════
+//  认证 & 初始化
+// ═══════════════════════════════════════════════════════
+function getAuthHeaders() {
+  const h = {};
+  const t = localStorage.getItem('FARM_TOKEN') || localStorage.getItem('token');
+  if (t) h['Authorization'] = 'Bearer ' + t;
+  return h;
+}
+
+async function init() {
+  const p = new URLSearchParams(window.location.search);
+  const token = p.get('token') || localStorage.getItem('FARM_TOKEN') || localStorage.getItem('token');
+  if (!token) {
+    window.location.href = 'login.html';
+    return;
+  }
+  // 持久化到 localStorage
+  try { localStorage.setItem('token', token); localStorage.setItem('FARM_TOKEN', token); } catch(e) {}
+  STATE.token = token;
+
+  // 解析 JWT 获取用户信息
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    STATE.userId = payload.id;
+    STATE.username = payload.username;
+    document.getElementById('studentName').textContent = '使者: ' + (payload.username || '未知');
+  } catch(e) {
+    // JWT解析失败，从 URL 参数取
+    const urlUser = p.get('u');
+    STATE.username = urlUser || '未知';
+    document.getElementById('studentName').textContent = '使者: ' + STATE.username;
+  }
+
+  await Promise.all([loadPetStatus(), loadTrainingStatus(), loadGreeting(), loadClassData()]);
+  renderCards();
+  startStatDecay();
+}
+
+// ═══════════════════════════════════════════════════════
+//  伴生宠状态
+// ═══════════════════════════════════════════════════════
+async function loadPetStatus() {
+  try {
+    const resp = await fetch('/api/pet/status', { headers: getAuthHeaders() });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data.ok) {
+        const pet = data.pet || {};
+        STATE.pet = {
+          level: pet.level || 0,
+          satiety: pet.satiety ?? 80,
+          mood: pet.mood ?? 90,
+          health: pet.health ?? 85,
+          name: pet.name || '契约之魂',
+          form: pet.form || 'egg'
+        };
+      }
+    }
+  } catch(e) {
+    // 降级：用默认值
+  }
+  updatePetUI();
+}
+
+function updatePetUI() {
+  const p = STATE.pet;
+  document.getElementById('petName').textContent = p.name || '契约之魂';
+  document.getElementById('petLevel').textContent = 'Lv.' + (p.level || 0);
+
+  // 形态 emoji
+  const forms = ['🥚','🐣','🐣','🐥','🐥','🦊','🦊','🐺','🐺','🦅','🦅'];
+  const avatar = document.getElementById('petAvatar');
+  avatar.textContent = forms[Math.min(p.level||0, 10)] || '🥚';
+
+  // 健康状态动画
+  const health = calcHealth(p.satiety||80, p.mood||90);
+  avatar.classList.remove('weak','sick');
+  if (health < 40) avatar.classList.add('sick');
+  else if (health < 60) avatar.classList.add('weak');
+
+  // 进度条
+  document.getElementById('satietyBar').style.width = (p.satiety||80) + '%';
+  document.getElementById('satietyVal').textContent = p.satiety||80;
+  document.getElementById('moodBar').style.width = (p.mood||90) + '%';
+  document.getElementById('moodVal').textContent = p.mood||90;
+  document.getElementById('healthBar').style.width = health + '%';
+  document.getElementById('healthVal').textContent = health;
+
+  STATE.pet.health = health;
+}
+
+function calcHealth(satiety, mood) {
+  return Math.round(satiety * 0.6 + mood * 0.4);
+}
+
+// ═══════════════════════════════════════════════════════
+//  文翁欢迎语
+// ═══════════════════════════════════════════════════════
+async function loadGreeting() {
+  try {
+    const resp = await fetch('/api/guide/greeting', {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        context: {
+          studentName: STATE.username || '使者',
+          petLevel: STATE.pet.level,
+          garden: { ripeCount: 0, spiritEnergy: 0 },
+          contractSpirit: { isEgg: STATE.pet.level === 0 }
+        }
+      })
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      STATE.greeting = data;
+      if (data.greeting) {
+        document.getElementById('wenwongBubble').textContent = data.greeting;
+      }
+    }
+  } catch(e) {
+    // 降级
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  渲染功能卡片
+// ═══════════════════════════════════════════════════════
+function renderCards() {
+  const grid = document.getElementById('featureGrid');
+  grid.innerHTML = '';
+
+  FEATURES.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'feature-card';
+    card.id = 'card-' + f.id;
+
+    const unlocked = STATE.pet.level >= f.unlockLv;
+    const justNew = STATE.newlyUnlocked.includes(f.id);
+
+    if (!unlocked) {
+      card.classList.add('locked');
+    } else {
+      card.classList.add('unlocked');
+      if (justNew) card.classList.add('just-unlocked');
+    }
+
+    // 差1级即将解锁 / 差2级马上
+    const levelsAway = f.unlockLv - STATE.pet.level;
+    const nearUnlock = !unlocked && levelsAway === 1;
+    const almostUnlock = !unlocked && levelsAway === 2;
+    if (nearUnlock) card.classList.add('near-unlock');
+
+    let hintText = '';
+    if (unlocked) {
+      hintText = f.hint;
+      if (f.id === 'train') {
+        const tc = STATE.trainCount ?? 0;
+        const done = tc >= 3;
+        hintText = `今日 ${tc}/3 次` + (done ? ' ✅' : '');
+      }
+    } else if (nearUnlock) {
+      hintText = '✨ 即将解锁';
+    } else if (almostUnlock) {
+      hintText = '🔮 马上解锁';
+    } else {
+      hintText = '🔒 封印中';
+    }
+
+    card.innerHTML = `
+      <div class="card-icon">${f.icon}</div>
+      <div class="card-label">${f.label}</div>
+      <div class="card-hint">${hintText}</div>
+      ${justNew ? '<span class="new-badge">NEW</span>' : ''}
+      ${(!unlocked && f.id==='train' && STATE.pet.level===0) ? '<div style="margin-top:4px;font-size:0.6rem;color:var(--gold);opacity:0.8">孵化宠物后解锁</div>' : ''}
+    `;
+
+    // 点击事件
+    if (unlocked) {
+      card.addEventListener('click', () => {
+        if (justNew) {
+          card.classList.remove('just-unlocked');
+          const badge = card.querySelector('.new-badge');
+          if (badge) badge.remove();
+          STATE.newlyUnlocked = STATE.newlyUnlocked.filter(id => id !== f.id);
+        }
+        if (f.action === 'openAcademic') {
+          openAcademic();
+        } else if (f.action === 'goTrain') {
+          goTrain();
+        } else if (f.href && f.href !== '#') {
+          window.location.href = f.href;
+        }
+      });
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  学业面板
+// ═══════════════════════════════════════════════════════
+function openAcademic() {
+  document.getElementById('academicPanel').classList.add('open');
+  // 默认加载班级 Tab
+  loadClassData();
+}
+
+function closeAcademic() {
+  document.getElementById('academicPanel').classList.remove('open');
+}
+
+function switchTab(tabId, type) {
+  // 切换 active tab button
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+  const tabEl = document.getElementById(tabId);
+  if (tabEl) tabEl.classList.add('active');
+
+  // 高亮对应按钮
+  const btns = document.querySelectorAll('.tab-btn');
+  btns.forEach(b => {
+    if (b.textContent.includes(type === 'class' ? '班级' : type === 'homework' ? '作业' : '成绩')) {
+      b.classList.add('active');
+    }
+  });
+
+  if (type === 'class') loadClassData();
+  else if (type === 'homework') loadHomeworkData();
+  else if (type === 'grades') loadGradesData();
+}
+
+// ═══════════════════════════════════════════════════════
+//  Tab 数据加载
+// ═══════════════════════════════════════════════════════
+async function loadClassData() {
+  const el = document.getElementById('classTab');
+  el.innerHTML = '<div class="placeholder">加载中<span class="loading-dots"></span></div>';
+  try {
+    const resp = await fetch('/api/classes/my-joined-classes', { headers: getAuthHeaders() });
+    if (!resp.ok) throw new Error('fail');
+    const data = await resp.json();
+    if (!data.classes || data.classes.length === 0) {
+      el.innerHTML = '<div class="placeholder">暂无班级数据</div>';
+      return;
+    }
+    const html = data.classes.map(c => `
+      <div class="class-item" style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <span style="font-weight:600">${c.name || '未命名班级'}</span>
+        <span style="color:var(--text-dim);font-size:0.8rem">${c.member_count || 0} 位同学</span>
+      </div>
+    `).join('');
+    el.innerHTML = html;
+  } catch(e) {
+    el.innerHTML = '<div class="placeholder">加载失败，请重试</div>';
+  }
+}
+
+async function loadHomeworkData() {
+  const el = document.getElementById('homeworkTab');
+  el.innerHTML = '<div class="placeholder">加载中<span class="loading-dots"></span></div>';
+  try {
+    const resp = await fetch('/api/homework/list', { headers: getAuthHeaders() });
+    if (!resp.ok) throw new Error('fail');
+    const data = await resp.json();
+    if (!data.homework || data.homework.length === 0) {
+      el.innerHTML = '<div class="placeholder">暂无作业</div>';
+      return;
+    }
+    const html = data.homework.map(h => `
+      <div class="class-item" style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <div>
+          <div style="font-weight:600">${h.title || '未命名'}</div>
+          <div style="font-size:0.7rem;color:var(--text-dim)">
+            ${h.question_type || ''} · ${h.max_score || 100}分
+          </div>
+        </div>
+      </div>
+    `).join('');
+    el.innerHTML = html;
+  } catch(e) {
+    el.innerHTML = '<div class="placeholder">加载失败，请重试</div>';
+  }
+}
+
+async function loadGradesData() {
+  const el = document.getElementById('gradesTab');
+  el.innerHTML = '<div class="placeholder">加载中<span class="loading-dots"></span></div>';
+  try {
+    const resp = await fetch('/api/grades/my', { headers: getAuthHeaders() });
+    if (!resp.ok) throw new Error('fail');
+    const data = await resp.json();
+    if (!data.grades || data.grades.length === 0) {
+      el.innerHTML = '<div class="placeholder">暂无成绩记录</div>';
+      return;
+    }
+    const html = data.grades.map(g => `
+      <div class="class-item" style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <span>${g.subject || '未知科目'}</span>
+        <span style="font-weight:700;color:var(--gold)">${g.score || '-'}</span>
+      </div>
+    `).join('');
+    el.innerHTML = html;
+  } catch(e) {
+    el.innerHTML = '<div class="placeholder">加载失败，请重试</div>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  文翁聊天
+// ═══════════════════════════════════════════════════════
+function toggleChat() {
+  const panel = document.getElementById('chatPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    document.getElementById('chatInput').focus();
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  const msgs = document.getElementById('chatMessages');
+  msgs.innerHTML += `<div class="chat-msg user">${escapeHtml(msg)}</div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // 显示输入中
+  msgs.innerHTML += `<div class="chat-msg wenwong" id="typingMsg">思考中<span class="loading-dots"></span></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const resp = await fetch('/api/guide/chat', {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    });
+    const data = await resp.json();
+    // 移除输入中
+    const typing = document.getElementById('typingMsg');
+    if (typing) typing.remove();
+
+    msgs.innerHTML += `<div class="chat-msg wenwong">${escapeHtml(data.reply || '唔...老夫走神了')}</div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  } catch(e) {
+    const typing = document.getElementById('typingMsg');
+    if (typing) typing.remove();
+    msgs.innerHTML += `<div class="chat-msg wenwong">网络不佳，稍后再试吧 🦉</div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ═══════════════════════════════════════════════════════
+//  状态自然衰减（模拟每小时扣减）
+// ═══════════════════════════════════════════════════════
+function startStatDecay() {
+  setInterval(() => {
+    if (STATE.pet.satiety > 0) STATE.pet.satiety = Math.max(0, STATE.pet.satiety - 0.03);
+    if (STATE.pet.mood > 0) STATE.pet.mood = Math.max(0, STATE.pet.mood - 0.017);
+    updatePetUI();
+  }, 60000); // 每分钟更新一次
+}
+
+// ═══════════════════════════════════════════════════════
+//  每日修炼
+// ═══════════════════════════════════════════════════════
+async function loadTrainingStatus() {
+  try {
+    const resp = await fetch('/api/pet/training-status', { headers: getAuthHeaders() });
+    if (resp.ok) {
+      const data = await resp.json();
+      STATE.trainCount = data.trainCount || 0;
+      STATE.canTrain = data.canTrain !== false;
+      updateTrainUI();
+    }
+  } catch(e) {
+    STATE.trainCount = 0;
+    STATE.canTrain = true;
+    updateTrainUI();
+  }
+}
+
+function updateTrainUI() {
+  const tc = STATE.trainCount ?? 0;
+  const cntEl = document.getElementById('trainCount');
+  const indEl = document.getElementById('trainIndicator');
+  if (cntEl) cntEl.textContent = tc + '/3';
+  if (indEl) {
+    indEl.classList.remove('done','undone');
+    if (tc >= 3) {
+      indEl.classList.add('done');
+      indEl.title = '今日修炼已满！';
+    } else {
+      indEl.classList.add('undone');
+      indEl.title = '还剩 ' + (3 - tc) + ' 次，去单词修炼吧';
+    }
+  }
+  // also update card hint
+  renderCards();
+}
+
+function goTrain() {
+  if ((STATE.trainCount ?? 0) >= 3) {
+    showTrainFeedback('今日修炼已达上限，明日再来吧 📖✨');
+    return;
+  }
+  // 记录返回 URL，训练完成后跳回
+  localStorage.setItem('train_return_url', 'student-hall.html');
+  window.location.href = 'match3.html';
+}
+
+// 页面回到前台时刷新状态（训练返回时触发）
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && STATE.token) {
+    loadTrainingStatus();
+    loadPetStatus();
+  }
+});
+
+function showTrainFeedback(msg) {
+  const el = document.getElementById('trainFeedback');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════
+//  退出登录
+// ═══════════════════════════════════════════════════════
+function doLogout() {
+  localStorage.removeItem('FARM_TOKEN');
+  localStorage.removeItem('token');
+  window.location.href = 'login.html';
+}
+
+// ═══════════════════════════════════════════════════════
+//  启动
+// ═══════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

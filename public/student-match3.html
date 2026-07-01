@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>单词连连看</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif; }
+    html, body { width: 100%; min-height: 100vh; overflow-x: hidden; }
+    body {
+      background: linear-gradient(160deg, #667eea 0%, #764ba2 100%);
+      display: flex; flex-direction: column; color: #333;
+      padding: 20px;
+    }
+    .header {
+      text-align: center; padding: 20px;
+      background: rgba(255,255,255,0.95); border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+    .header h1 { color: #667eea; margin-bottom: 10px; }
+    .game-info { color: #666; font-size: 14px; }
+    .game-container {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 20px;
+    }
+    .info-panel {
+      background: rgba(255,255,255,0.95); border-radius: 15px;
+      padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      width: 100%; max-width: 600px; text-align: center;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 600px;
+    }
+    .card {
+      aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      padding: 10px;
+      background: rgba(255,255,255,0.9);
+      border: 3px solid rgba(102,126,234,0.3);
+      border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      overflow-wrap: break-word;
+      user-select: none;
+    }
+    .card:hover:not(.matched):not(.disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      border-color: #667eea;
+    }
+    .card.selected {
+      border-color: #f39c12;
+      background: rgba(243,156,18,0.2);
+      box-shadow: 0 0 0 3px rgba(243,156,18,0.3);
+    }
+    .card.matched {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.8);
+      transition: all 0.5s;
+    }
+    .card.wrong {
+      border-color: #e74c3c;
+      background: rgba(231,76,60,0.2);
+      animation: shake 0.3s;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .btn-start {
+      padding: 15px 40px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 20px;
+    }
+    .btn-start:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .btn-start:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .result-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .result-content {
+      background: white;
+      padding: 40px;
+      border-radius: 15px;
+      text-align: center;
+      max-width: 400px;
+    }
+    .result-content h2 { color: #27ae60; margin-bottom: 20px; }
+    .result-content p { font-size: 18px; margin: 10px 0; }
+    .exp-gain { color: #e74c3c; font-weight: bold; font-size: 22px; }
+    .no-exp { color: #999; }
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0,0,0,0.85);
+      color: white;
+      padding: 18px 40px;
+      border-radius: 10px;
+      font-size: 1.4rem;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>单词连连看</h1>
+    <div class="game-info" id="game-info">正在加载...</div>
+  </div>
+
+  <div class="game-container">
+    <div class="info-panel">
+      <div style="display: flex; justify-content: space-around; margin-bottom: 20px;">
+        <div>
+          <div style="font-size: 14px; color: #666;">得分</div>
+          <div id="score" style="font-size: 32px; font-weight: bold; color: #27ae60;">0</div>
+        </div>
+        <div>
+          <div style="font-size: 14px; color: #666;">剩余时间</div>
+          <div id="timer" style="font-size: 32px; font-weight: bold; color: #e67e22;">1:00</div>
+        </div>
+        <div>
+          <div style="font-size: 14px; color: #666;">已匹配</div>
+          <div id="matched" style="font-size: 32px; font-weight: bold; color: #667eea;">0/8</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid" id="card-grid"></div>
+
+    <button class="btn-start" id="start-btn" onclick="startGame()">开始游戏</button>
+    <button class="btn-start" id="reshuffle-btn" onclick="manualReshuffle()" style="background: #f39c12; margin-top: 10px; display: none; float: right; margin-left: 10px;">🔄 洗牌</button>
+    <button class="btn-start" id="leaderboard-btn" onclick="showLeaderboard()" style="background: #9b59b6; margin-top: 10px;">🏆 排行榜</button>
+    <button class="btn-start" id="game-bgm-btn" onclick="GameBGM.toggle()" style="background: #2c3e50; margin-top: 10px; margin-left: 10px;">🔇</button>
+    <a href="student-dashboard.html" class="btn-start" style="background: #27ae60; display: inline-block; text-decoration: none; margin-top: 10px; margin-left: 10px;">🏠 返回主页</a>
+  </div>
+
+  <div class="result-modal" id="result-modal">
+    <div class="result-content">
+      <h2 id="result-title">游戏结束！</h2>
+      <p id="result-detail"></p>
+      <button class="btn-start" onclick="restartGame()">再玩一次</button>
+      <a href="student-match3-units.html" class="btn-start" style="background: #667eea; display: inline-block; text-decoration: none; margin-top: 10px;">选择其他单元</a>
+    </div>
+  </div>
+
+  <div class="result-modal" id="leaderboard-modal">
+    <div class="result-content" style="max-width: 600px;">
+      <h2 id="lb-title">🏆 排行榜</h2>
+      <div id="leaderboard-list" style="max-height: 400px; overflow-y: auto; text-align: left;"></div>
+      <button class="btn-start" onclick="closeLeaderboard()" style="background: #667eea;">关闭</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/gameSound-fallback.js"></script>
+  <script src="/js/sound-engine.js"></script>
+  <script>
+    // 音效初始化
+    document.addEventListener('click', () => gameSound.init(), { once: true });
+    gameSound.createVolumeButton(document.body);
+
+    var token = localStorage.getItem('token');
+    if (!token) { alert('请先登录'); window.location.href = '/login.html'; }
+
+    // ===== 音效管理器（Web Audio API 合成，无需外部文件） =====
+    var snd = (function() {
+      var ctx = null;
+      function getCtx() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        return ctx;
+      }
+      function tone(freq, dur, type, vol, startTime) {
+        try {
+          var c = getCtx();
+          var o = c.createOscillator();
+          var g = c.createGain();
+          o.connect(g); g.connect(c.destination);
+          o.type = type || 'sine';
+          o.frequency.value = freq;
+          var t = startTime || c.currentTime;
+          g.gain.setValueAtTime(vol || 0.3, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.start(t); o.stop(t + dur + 0.01);
+        } catch(e) {}
+      }
+      function arpeggio(notes, noteDur, type, vol) {
+        try {
+          var c = getCtx();
+          notes.forEach(function(freq, i) {
+            var o = c.createOscillator();
+            var g = c.createGain();
+            o.connect(g); g.connect(c.destination);
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            var t = c.currentTime + i * noteDur;
+            g.gain.setValueAtTime(vol || 0.25, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + noteDur * 1.5);
+            o.start(t); o.stop(t + noteDur * 2);
+          });
+        } catch(e) {}
+      }
+      return {
+        click:    function() { tone(880, 0.05, 'sine', 0.15); },
+        select:   function() { tone(660, 0.06, 'triangle', 0.18); },
+        match:    function() { arpeggio([523, 659, 784], 0.12, 'sine', 0.25); },
+        mismatch: function() { tone(180, 0.18, 'sawtooth', 0.12); },
+        win:      function() { arpeggio([523, 659, 784, 1047, 1319], 0.1, 'sine', 0.3); },
+        lose:     function() { arpeggio([392, 349, 294, 262], 0.2, 'triangle', 0.2); },
+        shuffle:  function() { arpeggio([800, 600, 400], 0.07, 'sine', 0.1); },
+        timewarn: function() { tone(440, 0.08, 'square', 0.08); }
+      };
+    })();
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var currentBook = urlParams.get('book') || '必修一';
+    var currentUnit = parseInt(urlParams.get('unit')) || 1;
+
+    var GAME_TIME = 60;
+    var WRONG_PENALTY = 3;
+
+    var gameState = {
+      isStarted: false,
+      isTimeUp: false,
+      isChecking: false,
+      wrongCount: 0,
+      score: 0,
+      timeLeft: GAME_TIME,
+      matchedCount: 0,
+      selectedCards: [],
+      timerInterval: null
+    };
+
+    var GRID_ROWS = 4;
+    var GRID_COLS = 4;
+    var EXT_ROWS = GRID_ROWS + 2;
+    var EXT_COLS = GRID_COLS + 2;
+
+    document.getElementById('game-info').textContent = currentBook + ' - Unit ' + currentUnit;
+
+    // 检查每日次数
+    function checkDailyLimit() {
+      return api('/api/match3/daily-check').then(function(data) {
+        if (!data.canPlay) {
+          alert('今日挑战次数已用完！免费3次/天，还需挑战可消耗10勤学点购买。');
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function api(url, options) {
+      options = Object.assign({ headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } }, options || {});
+      return fetch(url, options).then(function(res) {
+        if (!res.ok) { if (res.status === 401) { localStorage.removeItem('token'); window.location.href = '/login.html'; } throw new Error('请求失败'); }
+        return res.json();
+      });
+    }
+
+    function startGame() {
+      if (gameState.isStarted) return;
+      checkDailyLimit().then(function(canStart) {
+        if (!canStart) return;
+        return api('/api/match3/use-play', { method: 'POST', body: JSON.stringify({ usePaid: false }) });
+      }).then(function(playResp) {
+        if (!playResp && playResp !== undefined) return;
+        return api('/api/match3/random-words?count=8&book=' + encodeURIComponent(currentBook) + '&unit=' + currentUnit);
+      }).then(function(words) {
+        if (!words || words.length < 8) { alert('单词库不足8个！请选择其他单元。'); return; }
+        wordPairs = words.map(function(w) { return { en: w.word, zh: w.translation || w.word }; });
+        generateCards();
+        gameState.isStarted = true;
+        gameState.isTimeUp = false;
+        gameState.score = 0;
+        gameState.timeLeft = GAME_TIME;
+        gameState.matchedCount = 0;
+        gameState.wrongCount = 0;
+        gameState.selectedCards = [];
+        document.getElementById('score').textContent = '0';
+        document.getElementById('timer').textContent = '1:00';
+        document.getElementById('matched').textContent = '0/8';
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('reshuffle-btn').style.display = 'inline-block';
+        gameState.timerInterval = setInterval(updateTimer, 1000);
+      }).catch(function(err) { console.error('开始游戏失败:', err); alert('开始游戏失败，请重试！'); });
+    }
+
+    var wordPairs = [];
+
+    function generateCards() {
+      var grid = document.getElementById('card-grid');
+      grid.innerHTML = '';
+      var cards = [];
+      wordPairs.forEach(function(pair, index) {
+        cards.push({ id: 'en-' + index, text: pair.en, pairId: index, type: 'en' });
+        cards.push({ id: 'zh-' + index, text: pair.zh, pairId: index, type: 'zh' });
+      });
+      cards.sort(function() { return Math.random() - 0.5; });
+      cards.forEach(function(card, idx) {
+        var el = document.createElement('div');
+        el.className = 'card';
+        el.id = card.id;
+        el.dataset.pairId = card.pairId;
+        el.dataset.type = card.type;
+        el.dataset.row = Math.floor(idx / GRID_COLS);
+        el.dataset.col = idx % GRID_COLS;
+        el.textContent = card.text;
+        el.addEventListener('click', handleCardClick);
+        grid.appendChild(el);
+      });
+    }
+
+    function handleCardClick(e) {
+      if (!gameState.isStarted || gameState.isTimeUp || gameState.isChecking) return;
+      var card = e.target.closest('.card');
+      if (!card) return;
+      if (card.classList.contains('matched') || card.classList.contains('selected')) return;
+      card.classList.add('selected');
+      gameState.selectedCards.push(card);
+      snd.select();
+      gameSound.cardFlip();
+      if (gameState.selectedCards.length === 2) checkMatch();
+    }
+
+    /* ========== 借鉴成熟代码的路径检测算法（修复版）========== */
+
+    function getExtendedGrid() {
+      var grid = Array(EXT_ROWS).fill().map(() => Array(EXT_COLS).fill(false));
+      var allCards = document.querySelectorAll('.card-grid .card');
+      allCards.forEach(function(card) {
+        if (!card.classList.contains('matched')) {
+          var row = parseInt(card.dataset.row) + 1; // +1 因为扩展网格
+          var col = parseInt(card.dataset.col) + 1;
+          grid[row][col] = true;
+        }
+      });
+      return grid;
+    }
+
+    function isHorizontalClear(grid, r, c1, c2) {
+      // 边界检查
+      if (r < 0 || r >= EXT_ROWS) return false;
+      if (c1 < 0 || c1 >= EXT_COLS || c2 < 0 || c2 >= EXT_COLS) return false;
+      
+      var minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+      for (var c = minC + 1; c < maxC; c++) {
+        if (grid[r][c]) return false;
+      }
+      return true;
+    }
+
+    function isVerticalClear(grid, r1, r2, c) {
+      // 边界检查
+      if (c < 0 || c >= EXT_COLS) return false;
+      if (r1 < 0 || r1 >= EXT_ROWS || r2 < 0 || r2 >= EXT_ROWS) return false;
+      
+      var minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+      for (var r = minR + 1; r < maxR; r++) {
+        if (grid[r][c]) return false;
+      }
+      return true;
+    }
+
+    function isOneTurnClear(grid, r1, c1, r2, c2) {
+      // 拐点1: (r1, c2)
+      if (r1 >= 0 && r1 < EXT_ROWS && c2 >= 0 && c2 < EXT_COLS && 
+          !grid[r1][c2] && isHorizontalClear(grid, r1, c1, c2) && isVerticalClear(grid, r1, r2, c2)) return true;
+      // 拐点2: (r2, c1)
+      if (r2 >= 0 && r2 < EXT_ROWS && c1 >= 0 && c1 < EXT_COLS && 
+          !grid[r2][c1] && isVerticalClear(grid, r1, r2, c1) && isHorizontalClear(grid, r2, c1, c2)) return true;
+      return false;
+    }
+
+    function isTwoTurnClear(grid, r1, c1, r2, c2) {
+      // 扫描所有可能的中间行
+      for (var r = 0; r < EXT_ROWS; r++) {
+        if (r >= 0 && r < EXT_ROWS && c1 >= 0 && c1 < EXT_COLS && c2 >= 0 && c2 < EXT_COLS &&
+            !grid[r][c1] && !grid[r][c2]) {
+          if (isVerticalClear(grid, r1, r, c1) && isHorizontalClear(grid, r, c1, r, c2) && isVerticalClear(grid, r, r2, c2)) return true;
+        }
+      }
+      // 扫描所有可能的中间列
+      for (var c = 0; c < EXT_COLS; c++) {
+        if (r1 >= 0 && r1 < EXT_ROWS && r2 >= 0 && r2 < EXT_ROWS && c >= 0 && c < EXT_COLS &&
+            !grid[r1][c] && !grid[r2][c]) {
+          if (isHorizontalClear(grid, r1, c1, c) && isVerticalClear(grid, r1, r2, c) && isHorizontalClear(grid, r2, c, c2)) return true;
+        }
+      }
+      return false;
+    }
+
+    function canConnect(card1, card2) {
+      var grid = getExtendedGrid();
+      var p1 = {
+        row: parseInt(card1.dataset.row) + 1, // +1 因为扩展网格
+        col: parseInt(card1.dataset.col) + 1
+      };
+      var p2 = {
+        row: parseInt(card2.dataset.row) + 1,
+        col: parseInt(card2.dataset.col) + 1
+      };
+
+      // 0折：直线连通
+      if (p1.row === p2.row && isHorizontalClear(grid, p1.row, p1.col, p2.col)) return true;
+      if (p1.col === p2.col && isVerticalClear(grid, p1.row, p2.row, p1.col)) return true;
+
+      // 1折
+      if (isOneTurnClear(grid, p1.row, p1.col, p2.row, p2.col)) return true;
+
+      // 2折
+      if (isTwoTurnClear(grid, p1.row, p1.col, p2.row, p2.col)) return true;
+
+      return false;
+    }
+
+    /* ========== 无解检测 + 重排 ========== */
+
+    function checkDeadlock() {
+      var all = Array.from(document.querySelectorAll('.card-grid .card'));
+      var unmatched = all.filter(function(el) { return !el.classList.contains('matched'); });
+      
+      for (var i = 0; i < unmatched.length; i++) {
+        for (var j = i + 1; j < unmatched.length; j++) {
+          var c1 = unmatched[i], c2 = unmatched[j];
+          if (c1.dataset.pairId === c2.dataset.pairId && c1.dataset.type !== c2.dataset.type) {
+            if (canConnect(c1, c2)) {
+              return false; // 有合法配对，不是死局
+            }
+          }
+        }
+      }
+      return true; // 无解，死局
+    }
+
+    function reshuffle() {
+      var grid = document.querySelector('.card-grid');
+      var all = Array.from(document.querySelectorAll('.card-grid .card'));
+      var unmatched = all.filter(function(el) { return !el.classList.contains('matched'); });
+      
+      // Fisher-Yates 洗牌：直接操作 unmatched 数组
+      for (var i = unmatched.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = unmatched[i];
+        unmatched[i] = unmatched[j];
+        unmatched[j] = temp;
+      }
+      
+      // 按新顺序重新添加到 grid（DOM 顺序 = 视觉顺序）
+      unmatched.forEach(function(el) {
+        grid.appendChild(el);
+      });
+      
+      // ✅ 关键：按新的 DOM 顺序重新计算 data-row / data-col
+      // css grid 是 4 列，DOM 顺序决定视觉位置
+      var allCards = Array.from(grid.querySelectorAll('.card'));
+      allCards.forEach(function(el, idx) {
+        if (!el.classList.contains('matched')) {
+          el.dataset.row = Math.floor(idx / 4);
+          el.dataset.col = idx % 4;
+        }
+      });
+      
+      console.log('重排完成，剩余' + unmatched.length + '张卡片');
+    }
+
+    function manualReshuffle() {
+      if (!gameState.isStarted || gameState.isTimeUp) return;
+      reshuffle();
+      showToast('已重新洗牌！');
+    }
+
+    function showToast(text) {
+      var toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(function() { toast.classList.remove('show'); }, 1500);
+    }
+
+    /* ========== 匹配检查（含路径检测）========== */
+    function checkMatch() {
+      var card1 = gameState.selectedCards[0];
+      var card2 = gameState.selectedCards[1];
+      gameState.isChecking = true;
+
+      var isPair = (card1.dataset.pairId === card2.dataset.pairId && card1.dataset.type !== card2.dataset.type);
+      var hasPath = isPair ? canConnect(card1, card2) : false;
+
+      if (isPair && hasPath) {
+        setTimeout(function() {
+          card1.classList.add('matched');
+          card2.classList.add('matched');
+          gameState.score += 10;
+          gameState.matchedCount++;
+          document.getElementById('score').textContent = gameState.score;
+          document.getElementById('matched').textContent = gameState.matchedCount + '/8';
+          gameState.selectedCards = [];
+          gameState.isChecking = false;
+          snd.match();
+          gameSound.matchSuccess();
+          
+          // 检查是否无解
+          if (gameState.matchedCount < 8 && checkDeadlock()) {
+            console.log('检测到无解状态，自动重排');
+            setTimeout(function() {
+              reshuffle();
+              snd.shuffle();
+              showToast('已为您重新洗牌！');
+            }, 500);
+          }
+          
+          if (gameState.matchedCount === 8) endGame(true);
+        }, 300);
+      } else {
+        setTimeout(function() {
+          gameState.wrongCount++;
+          gameState.timeLeft -= WRONG_PENALTY;
+          var m = Math.floor(gameState.timeLeft / 60);
+          var s = gameState.timeLeft % 60;
+          document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+          if (gameState.timeLeft <= 0) {
+            document.getElementById('timer').textContent = '0:00';
+            endGame(false);
+            return;
+          }
+          card1.classList.add('wrong');
+          card2.classList.add('wrong');
+          snd.mismatch();
+          gameSound.matchFail();
+          setTimeout(function() {
+            card1.classList.remove('selected', 'wrong');
+            card2.classList.remove('selected', 'wrong');
+            gameState.selectedCards = [];
+            gameState.isChecking = false;
+          }, 500);
+        }, 500);
+      }
+    }
+
+    function updateTimer() {
+      gameState.timeLeft--;
+      var m = Math.floor(gameState.timeLeft / 60);
+      var s = gameState.timeLeft % 60;
+      document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+      if (gameState.timeLeft <= 10 && gameState.timeLeft > 0 && gameState.timeLeft % 2 === 0) snd.timewarn();
+      if (gameState.timeLeft <= 0) endGame(false);
+    }
+
+    function endGame(isWin) {
+      clearInterval(gameState.timerInterval);
+      gameState.isTimeUp = true;
+      gameState.isStarted = false;
+      document.getElementById('reshuffle-btn').style.display = 'none';
+      var rt = document.getElementById('result-title');
+      var rd = document.getElementById('result-detail');
+
+      if (isWin) {
+        snd.win();
+        gameSound.gameWin();
+        var timeUsed = GAME_TIME - gameState.timeLeft;
+        var expReward = Math.floor(gameState.score / 10);
+        api('/api/match3/record', { 
+          method: 'POST', 
+          body: JSON.stringify({ 
+            book: currentBook, 
+            unit: currentUnit, 
+            bestTime: timeUsed, 
+            bestScore: gameState.score 
+          }) 
+        }).then(function(recResp) {
+          var recordMsg = recResp && recResp.isNewRecord ? '<br><span class="exp-gain">🏆 新纪录！</span>' : '';
+          return api('/api/pet/add-exp', { method: 'POST', body: JSON.stringify({ exp: expReward }) });
+        }).then(function(resp) {
+          // 记录每日修炼
+          return api('/api/pet/training-record', { method: 'POST' }).then(function(trainResp) {
+            return { resp: resp, trainResp: trainResp };
+          });
+        }).then(function(data) {
+          var resp = data.resp;
+          var trainResp = data.trainResp || {};
+          var trainMsg = trainResp.message ? '<br><span class="exp-gain">📖 ' + trainResp.message + '</span>' : '';
+          rd.innerHTML = '得分：' + gameState.score
+            + '<br><span class="exp-gain">🎉 获得经验值：+' + expReward + '</span>'
+            + '<br>用时：' + formatTime(timeUsed)
+            + (resp && resp.levelUp ? '<br><span class="exp-gain">⬆️ 宠物升级！Lv.' + resp.oldLevel + ' → Lv.' + resp.newLevel + '</span>' : '')
+            + trainMsg;
+        }).catch(function(e) {
+          console.error('提交成绩失败:', e);
+          rd.innerHTML = '得分：' + gameState.score + '<br><span class="exp-gain">获得经验值：+' + expReward + '</span><br>用时：' + formatTime(timeUsed);
+        });
+        rt.textContent = '🎉 恭喜通关！';
+      } else {
+        snd.lose();
+        gameSound.gameOver();
+        rt.textContent = '⏰ 时间到！';
+        rd.innerHTML = '得分：' + gameState.score + ' / 80<br><span class="no-exp">未完成挑战，无法获得经验值</span><br>再接再厉！';
+      }
+      document.getElementById('result-modal').style.display = 'flex';
+    }
+
+    function formatTime(sec) { return Math.floor(sec / 60) + '分' + (sec % 60) + '秒'; }
+
+    function restartGame() {
+      document.getElementById('result-modal').style.display = 'none';
+      document.getElementById('start-btn').disabled = false;
+      startGame();
+    }
+
+    function showLeaderboard() {
+      api('/api/match3/leaderboard?book=' + encodeURIComponent(currentBook) + '&unit=' + currentUnit)
+        .then(function(records) {
+          if (!records || records.length === 0) {
+            document.getElementById('leaderboard-list').innerHTML = '<p style="text-align: center; color: #666;">暂无记录，成为第一个上榜者吧！</p>';
+          } else {
+            var html = '<table style="width: 100%; font-size: 14px; border-collapse: collapse;"><tr style="background: #667eea; color: white;"><th style="padding: 8px; width: 40px;">#</th><th style="padding: 8px; min-width: 100px; text-align: left;">玩家</th><th style="padding: 8px; width: 80px; text-align: center;">用时</th><th style="padding: 8px; width: 60px; text-align: center;">得分</th></tr>';
+            records.forEach(function(r, i) {
+              var name = r.real_name || r.username || '未知';
+              var time = Math.floor(r.best_time / 60) + '分' + (r.best_time % 60) + '秒';
+              html += '<tr style="background: ' + (i % 2 === 0 ? '#f8f9fa' : '#fff') + ';"><td style="padding: 8px; text-align: center;">' + (i + 1) + '</td><td style="padding: 8px;">' + name + '</td><td style="padding: 8px; text-align: center;">' + time + '</td><td style="padding: 8px; text-align: center;">' + r.best_score + '</td></tr>';
+            });
+            html += '</table>';
+            document.getElementById('leaderboard-list').innerHTML = html;
+          }
+          document.getElementById('leaderboard-modal').style.display = 'flex';
+        })
+        .catch(function(e) {
+          alert('加载排行榜失败：' + e.message);
+        });
+    }
+
+    function closeLeaderboard() {
+      document.getElementById('leaderboard-modal').style.display = 'none';
+    }
+
+    // ===== 连连看背景音乐（离线版 · Wise Digital Emissary.mp3）=====
+    var GameBGM = (function() {
+      // 复用页面上的 <audio id="bgm-audio"> 元素
+      var audio = document.getElementById('bgm-audio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgm-audio';
+        audio.loop = true;
+        audio.preload = 'auto';
+        var s = document.createElement('source');
+        s.src = '/audio/Wise Digital Emissary.mp3';
+        s.type = 'audio/mpeg';
+        audio.appendChild(s);
+        document.body.appendChild(audio);
+      }
+      var playing = false;
+      var btn = document.getElementById('game-bgm-btn');
+
+      return {
+        toggle: function() {
+          if (playing) {
+            audio.pause();
+            playing = false;
+            btn.textContent = '🔇';
+            btn.title = '播放背景音乐';
+          } else {
+            audio.play().catch(function(){});
+            playing = true;
+            btn.textContent = '🔊';
+            btn.title = '关闭背景音乐';
+          }
+        },
+        isPlaying: function() { return playing; }
+      };
+    })();
+  </script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary2.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary2.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

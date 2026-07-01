@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 备课助手 - 教师端</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      color: #e8e8e8;
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #1a1a2e, #6b2d5c);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 10px 0;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: #fff; letter-spacing: 1px; }
+    
+    .main-container { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+    /* 任务卡片 */
+    .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .task-card {
+      background: rgba(30,30,60,0.7);
+      border: 1px solid rgba(108,92,231,0.2);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .task-card:hover {
+      transform: translateY(-4px);
+      border-color: #6c5ce7;
+      box-shadow: 0 8px 24px rgba(108,92,231,0.2);
+    }
+    .task-card.active {
+      border-color: #6c5ce7;
+      background: rgba(108,92,231,0.15);
+      box-shadow: 0 0 20px rgba(108,92,231,0.15);
+    }
+    .task-icon { font-size: 28px; margin-bottom: 8px; }
+    .task-title { font-size: 0.95rem; font-weight: 600; color: #e0d4ff; }
+    .task-desc { font-size: 0.78rem; color: #888; margin-top: 4px; }
+
+    /* 参数区 */
+    .param-area {
+      background: rgba(20,20,50,0.6);
+      border: 1px solid rgba(108,92,231,0.15);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .param-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .form-label { color: #b8a9ff; font-size: 0.85rem; font-weight: 500; }
+    .form-select, .form-control {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(108,92,231,0.25);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+    }
+    .form-select:focus, .form-control:focus {
+      border-color: #6c5ce7;
+      box-shadow: 0 0 0 3px rgba(108,92,231,0.15);
+      outline: none;
+    }
+    .form-select option { background: #1a1a3e; color: #fff; }
+
+    /* 自定义输入 */
+    .custom-input-area {
+      display: none;
+      margin-top: 12px;
+    }
+    .custom-input-area.show { display: block; }
+
+    /* 结果区域 */
+    .result-area {
+      background: rgba(20,20,50,0.6);
+      border: 1px solid rgba(108,92,231,0.15);
+      border-radius: 14px;
+      min-height: 200px;
+      position: relative;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .result-title { font-size: 0.95rem; font-weight: 600; color: #b8a9ff; }
+    .result-body {
+      padding: 18px;
+      line-height: 1.8;
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-body.empty { 
+      color: #555; 
+      text-align: center; 
+      padding: 60px 20px;
+    }
+
+    /* 按钮 */
+    .btn-generate {
+      background: linear-gradient(135deg, #6c5ce7, #a55eea);
+      border: none;
+      color: #fff;
+      padding: 10px 28px;
+      border-radius: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(108,92,231,0.35);
+    }
+    .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-copy {
+      background: transparent;
+      border: 1px solid rgba(108,92,231,0.35);
+      color: #b8a9ff;
+      padding: 6px 16px;
+      border-radius: 18px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all 0.2s;
+    }
+    .btn-copy:hover { background: rgba(108,92,231,0.15); color: #fff; }
+
+    /* 加载动画 */
+    .loading-bar {
+      display: none;
+      padding: 30px;
+      text-align: center;
+    }
+    .loading-bar.show { display: block; }
+    .loading-dots span {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #6c5ce7;
+      animation: loadBounce 1.4s infinite ease-in-out both;
+      margin: 0 3px;
+    }
+    .loading-dots span:nth-child(1) { animation-delay: 0s; }
+    .loading-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes loadBounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+    .loading-text { color: #888; font-size: 0.88rem; margin-top: 12px; }
+
+    .back-link { color: #b8a9ff; text-decoration: none; font-size: 0.9rem; }
+    .back-link:hover { color: #fff; }
+
+    /* Markdown 渲染 */
+    .result-body h1,.result-body h2,.result-body h3 { color: #c4b5fd; margin: 16px 0 8px; }
+    .result-body strong { color: #e0d4ff; }
+    .result-body code { background: rgba(108,92,231,0.15); padding: 2px 6px; border-radius: 4px; font-size: 0.88rem; }
+    .result-body table { width:100%; border-collapse:collapse; margin:10px 0; }
+    .result-body th,.result-body td { border:1px solid rgba(108,92,231,0.2); padding:8px 12px; text-align:left; font-size:0.88rem; }
+    .result-body th { background:rgba(108,92,231,0.15); color:#c4b5fd; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="brand">📚 AI 备课助手</span>
+      <a class="back-link" href="teacher-dashboard.html"><i class="bi bi-arrow-left"></i> 返回教师台</a>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <!-- 任务选择 -->
+    <h5 style="color:#c4b5fd;margin-bottom:14px;">🎯 选择任务类型</h5>
+    <div class="task-grid">
+      <div class="task-card active" data-task="quiz" onclick="selectTask(this)">
+        <div class="task-icon">📝</div>
+        <div class="task-title">智能出题</div>
+        <div class="task-desc">生成词汇练习题</div>
+      </div>
+      <div class="task-card" data-task="lesson" onclick="selectTask(this)">
+        <div class="task-icon">📖</div>
+        <div class="task-title">教案生成</div>
+        <div class="task-desc">完整教学设计</div>
+      </div>
+      <div class="task-card" data-task="opening" onclick="selectTask(this)">
+        <div class="task-icon">🎬</div>
+        <div class="task-title">导入语设计</div>
+        <div class="task-desc">课堂开场白</div>
+      </div>
+      <div class="task-card" data-task="activity" onclick="selectTask(this)">
+        <div class="task-icon">🎮</div>
+        <div class="task-title">活动设计</div>
+        <div class="task-desc">互动游戏/竞赛</div>
+      </div>
+      <div class="task-card" data-task="analysis" onclick="selectTask(this)">
+        <div class="task-icon">📊</div>
+        <div class="task-title">学情分析</div>
+        <div class="task-desc">分析报告模板</div>
+      </div>
+      <div class="task-card" data-task="custom" onclick="selectTask(this)">
+        <div class="task-icon">💬</div>
+        <div class="task-title">自定义需求</div>
+        <div class="task-desc">自由输入指令</div>
+      </div>
+    </div>
+
+    <!-- 参数设置 -->
+    <div class="param-area">
+      <div class="param-row">
+        <div style="flex:1;min-width:140px;">
+          <label class="form-label">📚 选择教材</label>
+          <select class="form-select" id="bookSelect">
+            <option value="">全部教材</option>
+            <option value="必修一">必修一</option>
+            <option value="必修二">必修二</option>
+            <option value="必修三">必修三</option>
+            <option value="选必修一">选必修一</option>
+            <option value="选必修二">选必修二</option>
+            <option value="选必修三">选必修三</option>
+            <option value="选必修四">选必修四</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <label class="form-label">📑 单元（可选）</label>
+          <input type="text" class="form-control" id="unitInput" placeholder="如：1、2、3...">
+        </div>
+        <div style="flex:2;min-width:180px;">
+          <label class="form-label">🏷️ 主题关键词（可选）</label>
+          <input type="text" class="form-control" id="topicInput" placeholder="如：环境保护、科技发展...">
+        </div>
+      </div>
+
+      <!-- 自定义输入 -->
+      <div class="custom-input-area" id="customInputArea">
+        <label class="form-label">✍️ 输入你的具体需求</label>
+        <textarea class="form-control" id="customPrompt" rows="3" placeholder="例如：帮我设计一个关于定语从句的趣味教学活动，需要全班参与，时长约15分钟..."></textarea>
+      </div>
+
+      <div style="margin-top:14px;text-align:right;">
+        <button class="btn-generate" id="generateBtn" onclick="generate()">
+          <i class="bi bi-magic"></i> 开始生成
+        </button>
+      </div>
+    </div>
+
+    <!-- 结果展示 -->
+    <div class="result-area">
+      <div class="result-header">
+        <span class="result-title"><i class="bi bi-file-earmark-text"></i> 生成结果</span>
+        <button class="btn-copy" id="copyBtn" onclick="copyResult()" style="display:none;">
+          <i class="bi bi-clipboard"></i> 复制
+        </button>
+      </div>
+      <div class="result-body empty" id="resultBody">
+        <i class="bi bi-lightbult" style="font-size:36px;display:block;margin-bottom:10px;color:#333;"></i>
+        选择任务类型并点击「开始生成」，AI 将为你准备教学内容
+      </div>
+      <div class="loading-bar" id="loadingBar">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        <div class="loading-text">AI 正在思考中，请稍候...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script>
+    const API_BASE = '/api/ai';
+    let currentTask = 'quiz';
+
+    // 页面加载完成
+    window.addEventListener('DOMContentLoaded', function() {
+      const token = getToken();
+      if (!token) {
+        window.location.href = 'login.html';
+        return;
+      }
+      
+      // 显示欢迎语
+      const welcome = document.getElementById('welcomeText');
+      welcome.innerHTML = `🎯 AI 备课助手已就绪！\n\n选择一个任务类型，我可以帮你：\n• 出题 • 教案 • 导入语\n• 活动设计 • 学情分析\n\n选择任务类型并点击「开始生成」`;
+    });
+
+    function getToken() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('token') || localStorage.getItem('token');
+    }
+
+    // 选择任务
+    function selectTask(el) {
+      document.querySelectorAll('.task-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      currentTask = el.dataset.task;
+
+      // 显示/隐藏自定义输入
+      const customArea = document.getElementById('customInputArea');
+      if (currentTask === 'custom') {
+        customArea.classList.add('show');
+      } else {
+        customArea.classList.remove('show');
+      }
+    }
+
+    // 生成
+    async function generate() {
+      const btn = document.getElementById('generateBtn');
+      const resultBody = document.getElementById('resultBody');
+      const loadingBar = document.getElementById('loadingBar');
+
+      // UI 状态
+      btn.disabled = true;
+      resultBody.style.display = 'none';
+      loadingBar.classList.add('show');
+
+      try {
+        const token = getToken();
+        const resp = await fetch(`${API_BASE}/teacher-assist`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            task: currentTask,
+            book: document.getElementById('bookSelect').value,
+            unit: document.getElementById('unitInput').value,
+            topic: document.getElementById('topicInput').value,
+            customPrompt: document.getElementById('customPrompt').value
+          })
+        });
+
+        const data = await resp.json();
+
+        loadingBar.classList.remove('show');
+        resultBody.style.display = 'block';
+
+        if (data.error) {
+          resultBody.className = 'result-body';
+          resultBody.innerHTML = `<span style="color:#ff6b6b;">⚠️ ${data.error}</span>`;
+        } else if (data.result) {
+          resultBody.className = 'result-body';
+          // 简单Markdown渲染
+          resultBody.innerHTML = renderMarkdown(data.result);
+          document.getElementById('copyBtn').style.display = 'inline-block';
+        }
+      } catch (err) {
+        loadingBar.classList.remove('show');
+        resultBody.style.display = 'block';
+        resultBody.className = 'result-body';
+        resultBody.innerHTML = '<span style="color:#ff6b6b;">❌ 网络错误，请检查网络后重试</span>';
+      }
+
+      btn.disabled = false;
+    }
+
+    // 简单 Markdown 渲染
+    function renderMarkdown(text) {
+      let html = text
+        // 转义HTML
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        // 标题
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+        // 加粗
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        // 行内代码
+        .replace(/`(.+?)`/g, '<code>$1</code>')
+        // 表格
+        .replace(/\|(.+)\|/g, (match) => {
+          const cells = match.split('|').filter(c => c.trim());
+          if (cells.every(c => c.trim().match(/^[-:]+$/))) return '';
+          return '<tr>' + cells.map(c => `<td>${c.trim()}</td>`).join('') + '</tr>';
+        })
+        // 列表
+        .replace(/^[\-\*] (.+)$/gm, '<li>$1</li>')
+        // 换行
+        .replace(/\n/g, '<br>');
+      
+      // 包裹连续li
+      html = html.replace(/(<li>.*?<\/li>(<br>)?)+/g, '<ul>$&</ul>');
+      
+      return html;
+    }
+
+    // 复制结果
+    async function copyResult() {
+      const text = document.getElementById('resultBody').innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copyBtn');
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> 已复制';
+        setTimeout(() => {
+          btn.innerHTML = '<i class="bi bi-clipboard"></i> 复制';
+        }, 2000);
+      } catch (e) {
+        alert('复制失败，请手动选择复制');
+      }
+    }
+  </script>
+</body>
+</html>

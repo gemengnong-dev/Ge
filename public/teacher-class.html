@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班级详情 - 教师端</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="/teacher-dashboard.html">← 返回</a>
+      <span class="navbar-text text-white" id="className"></span>
+      <button class="btn btn-outline-light btn-sm" onclick="logout()">退出</button>
+    </div>
+  </nav>
+  <div class="container mt-4">
+    <ul class="nav nav-tabs" id="classTab">
+      <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#members">班级成员</a></li>
+      <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#assignments">作业管理</a></li>
+    </ul>
+    <div class="tab-content mt-3">
+      <div class="tab-pane fade show active" id="members">
+        <table class="table table-hover">
+          <thead><tr><th>用户名</th><th>加入时间</th></tr></thead>
+          <tbody id="memberList"></tbody>
+        </table>
+      </div>
+      <div class="tab-pane fade" id="assignments">
+        <button class="btn btn-primary mb-3" data-bs-toggle="collapse" data-bs-target="#createAssignmentForm">＋ 布置新作业</button>
+        <div class="collapse mb-4" id="createAssignmentForm">
+          <div class="card card-body">
+            <form id="assignmentForm">
+              <div class="mb-3">
+                <label>作业标题</label>
+                <input type="text" class="form-control" id="assTitle" required>
+              </div>
+              <div class="mb-3">
+                <label>作业描述</label>
+                <textarea class="form-control" id="assDesc" rows="3"></textarea>
+              </div>
+              <div class="mb-3">
+                <label>截止日期</label>
+                <input type="datetime-local" class="form-control" id="assDue">
+              </div>
+              <button type="submit" class="btn btn-success">发布作业</button>
+            </form>
+          </div>
+        </div>
+        <div class="list-group" id="assignmentList"></div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const token = localStorage.getItem('token');
+    const params = new URLSearchParams(location.search);
+    const classId = params.get('id');
+
+    async function api(url, options = {}) {
+      options.headers = { ...options.headers, 'Authorization': `Bearer ${token}` };
+      const res = await fetch(url, options);
+      if (res.status === 401 || res.status === 403) { logout(); return; }
+      return res.json();
+    }
+    function logout() { localStorage.clear(); location.href='/login.html'; }
+
+    async function loadMembers() {
+      const data = await api(`/api/classes/${classId}/members`);
+      if (!data) return;
+      document.getElementById('className').textContent = data.class.name;
+      const tbody = document.getElementById('memberList');
+      if (data.members.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-muted">暂无成员</td></tr>';
+      } else {
+        tbody.innerHTML = data.members.map(m => `<tr><td>${m.username}</td><td>${new Date(m.joined_at).toLocaleString()}</td></tr>`).join('');
+      }
+    }
+
+    async function loadAssignments() {
+      const assignments = await api(`/api/assignments/class/${classId}`);
+      const list = document.getElementById('assignmentList');
+      if (!assignments || assignments.length === 0) {
+        list.innerHTML = '<p class="text-muted">暂无作业，点击上方发布</p>';
+        return;
+      }
+      list.innerHTML = assignments.map(a => `
+        <a href="/view-submissions.html?assignmentId=${a.id}" class="list-group-item list-group-item-action d-flex justify-content-between">
+          <span>${a.title}</span>
+          <small class="text-muted">截止: ${a.due_date ? new Date(a.due_date).toLocaleString() : '无'}</small>
+        </a>
+      `).join('');
+    }
+
+    document.getElementById('assignmentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        classId: parseInt(classId),
+        title: document.getElementById('assTitle').value,
+        description: document.getElementById('assDesc').value,
+        dueDate: document.getElementById('assDue').value
+      };
+      const res = await api('/api/assignments/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res) {
+        alert('作业已发布');
+        document.getElementById('assignmentForm').reset();
+        const collapseEl = document.getElementById('createAssignmentForm');
+        const bsCollapse = bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl);
+        bsCollapse.hide();
+        loadAssignments();
+      }
+    });
+
+    loadMembers();
+    loadAssignments();
+  </script>
+</body>
+</html>

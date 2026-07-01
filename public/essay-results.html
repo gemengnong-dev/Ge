@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的作文 · 学生端</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #f0f4ff 0%, #e8eeff 100%); min-height:100vh; color:#2c3e50; }
+.nav { background: linear-gradient(135deg, #4a6cf7, #396afc); color:#fff; padding:16px 24px; display:flex; align-items:center; gap:16px; box-shadow:0 2px 12px rgba(74,108,247,0.3); }
+.nav h1 { font-size:20px; font-weight:600; }
+.nav a { color:rgba(255,255,255,0.85); text-decoration:none; font-size:14px; padding:6px 14px; border-radius:6px; background:rgba(255,255,255,0.15); transition:.2s; }
+.nav a:hover { background:rgba(255,255,255,0.25); }
+.container { max-width:800px; margin:24px auto; padding:0 16px; }
+.card { background:#fff; border-radius:14px; padding:24px; margin-bottom:16px; box-shadow:0 2px 16px rgba(0,0,0,0.06); }
+.card h2 { font-size:18px; margin-bottom:16px; color:#396afc; }
+.empty { text-align:center; padding:40px 20px; color:#95a5b8; }
+.empty .icon { font-size:48px; margin-bottom:12px; }
+.essay-card { border:2px solid #eef1f8; border-radius:10px; padding:16px; margin-bottom:12px; cursor:pointer; transition:.2s; }
+.essay-card:hover { border-color:#c8d6f7; box-shadow:0 2px 8px rgba(74,108,247,0.06); }
+.essay-card .title-area { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.essay-card h3 { font-size:16px; }
+.essay-card .meta { font-size:12px; color:#7f8c9b; display:flex; gap:16px; flex-wrap:wrap; }
+.status { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.status-submitted { background:#eceff1; color:#546e7a; }
+.status-ocr_processing { background:#f3e5f5; color:#7b1fa2; }
+.status-ocr_done { background:#e3f2fd; color:#1976d2; }
+.status-grading { background:#fff3e0; color:#e67e22; }
+.status-graded { background:#e8f5e9; color:#27ae60; }
+.status-grading_failed { background:#ffebee; color:#c62828; }
+.status-failed { background:#ffebee; color:#c62828; }
+.status-label { font-size:11px; color:#7f8c9b; }
+.score { font-weight:700; font-size:16px; color:#396afc; }
+.feedback-section { margin-top:16px; }
+.feedback-section h3 { font-size:14px; color:#7f8c9b; margin-bottom:8px; }
+.feedback-content { background:#f8f9fc; border-radius:8px; padding:16px; white-space:pre-wrap; font-size:13px; line-height:1.7; max-height:400px; overflow-y:auto; }
+.feedback-content.short { max-height:200px; }
+.btn { padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; transition:.2s; }
+.btn-primary { background:linear-gradient(135deg,#4a6cf7,#396afc); color:#fff; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(74,108,247,0.35); }
+.btn-secondary { background:#f0f3fa; color:#4a6cf7; padding:6px 14px; font-size:12px; border-radius:6px; }
+.loading { text-align:center; padding:20px; color:#95a5b8; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <h1>📝 我的作文</h1>
+  <a href="student-dashboard.html">← 返回面板</a>
+  <span style="flex:1"></span>
+  <span id="studentName" style="font-size:14px;"></span>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h2>📋 作文列表</h2>
+    <div id="essayList"><div class="loading">加载中...</div></div>
+  </div>
+
+  <!-- 批改结果展开区 -->
+  <div class="card" id="resultCard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 id="resultTitle" style="margin-bottom:0">批改结果</h2>
+      <button class="btn btn-secondary" onclick="hideResult()">收起 ▲</button>
+    </div>
+    <div id="resultContent"></div>
+  </div>
+</div>
+
+<script>
+const TOKEN_KEY = 'token';
+const STATUS_LABELS = {
+  'submitted': '已提交', 'ocr_processing': '识别中',
+  'ocr_done': '已识别', 'grading': '批改中',
+  'graded': '已批改', 'failed': '识别失败', 'grading_failed': '批改失败'
+};
+
+function getToken() {
+  const tk = localStorage.getItem(TOKEN_KEY) || localStorage.getItem('FARM_TOKEN') || '';
+  try {
+    const s = JSON.parse(localStorage.getItem('session') || '{}');
+    return tk || s.token || '';
+  } catch(e) { return tk; }
+}
+
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = opts.headers || {};
+  opts.headers['Authorization'] = 'Bearer ' + getToken();
+  if (!opts.headers['Content-Type'] && opts.method) {
+    opts.headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(path, opts);
+  if (res.status === 401) { alert('登录已过期，请重新登录'); window.location.href = 'login.html'; return null; }
+  return res;
+}
+
+async function loadEssays() {
+  const res = await api('/api/essay/assignments');
+  if (!res) return;
+  const data = await res.json();
+  const container = document.getElementById('essayList');
+  if (!data.length) {
+    container.innerHTML = '<div class="empty"><div class="icon">📭</div><p>暂无作文</p><p style="font-size:12px;margin-top:4px">老师发布作文后，这里会显示</p></div>';
+    return;
+  }
+  container.innerHTML = data.map(e => {
+    const status = e.my_status || 'none';
+    const statusClass = status === 'none' ? 'status-submitted' : 'status-' + status;
+    const statusText = status === 'none' ? '未提交' : (STATUS_LABELS[status] || status);
+    const isGraded = status === 'graded';
+    return `
+    <div class="essay-card" onclick="${isGraded ? 'viewResult(' + e.id + ')' : 'viewNoResult(\'' + statusText + '\')'}" style="cursor:${isGraded ? 'pointer' : 'default'}">
+      <div class="title-area">
+        <h3>${e.title} <span style="font-size:12px;color:#7f8c9b">(${e.class_name})</span></h3>
+        <span class="status ${statusClass}">${statusText}</span>
+      </div>
+      <div class="meta">
+        ${e.prompt ? '<span>题目: ' + e.prompt.slice(0,30) + (e.prompt.length>30?'...':'') + '</span>' : ''}
+        <span>满分: ${e.max_score || 25}</span>
+        ${e.due_date ? '<span>截止: ' + e.due_date + '</span>' : ''}
+        ${isGraded ? '<span style="color:#27ae60">✅ 已批改，点击查看结果</span>' : (status === 'none' ? '<span style="color:#e67e22">⚠️ 请前往提交</span>' : '<span>⏳ ' + statusText + '</span>')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function viewResult(assignmentId) {
+  // 先获取提交信息
+  const res = await api('/api/essay/my-submission/' + assignmentId);
+  if (!res) return;
+  const sub = await res.json();
+  if (!sub || sub.status !== 'graded') {
+    alert('尚未批改完成');
+    return;
+  }
+
+  document.getElementById('resultCard').style.display = '';
+  document.getElementById('resultTitle').textContent = '📊 ' + (sub.title || '批改结果');
+  document.getElementById('resultContent').innerHTML = `
+    <div style="margin-bottom:12px;display:flex;gap:24px;flex-wrap:wrap;">
+      ${sub.total_score != null ? '<div><strong>总分：</strong><span class="score">' + sub.total_score + '</span></div>' : ''}
+      ${sub.content_score != null ? '<div><strong>内容：</strong>' + sub.content_score + '</div>' : ''}
+      ${sub.language_score != null ? '<div><strong>语言：</strong>' + sub.language_score + '</div>' : ''}
+      ${sub.structure_score != null ? '<div><strong>结构：</strong>' + sub.structure_score + '</div>' : ''}
+      ${sub.ocr_engine ? '<div><strong>识别引擎：</strong>' + sub.ocr_engine + '</div>' : ''}
+    </div>
+    ${sub.ocr_text ? '<div class="feedback-section"><h3>📷 识别文本</h3><div class="feedback-content short">' + escapeHtml(sub.ocr_text) + '</div></div>' : ''}
+    ${sub.feedback ? '<div class="feedback-section"><h3>🤖 AI 批改反馈</h3><div class="feedback-content">' + escapeHtml(sub.feedback) + '</div></div>' : ''}
+    <div style="margin-top:16px;text-align:right">
+      <button class="btn btn-secondary" onclick="hideResult()">收起</button>
+    </div>
+  `;
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function viewNoResult(statusText) {
+  // 未批改的卡片不做任何操作（不可点击）
+}
+
+function hideResult() {
+  document.getElementById('resultCard').style.display = 'none';
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+(async function init() {
+  const token = getToken();
+  if (!token) { window.location.href = 'login.html'; return; }
+  try {
+    const res = await api('/api/auth/me');
+    if (!res) return;
+    const user = await res.json();
+    if (user.role !== 'student') { alert('仅学生可访问'); window.location.href = 'login.html'; return; }
+    document.getElementById('studentName').textContent = user.real_name || user.username;
+    await loadEssays();
+  } catch(e) {
+    window.location.href = 'login.html';
+  }
+})();
+</script>
+</body>
+</html>

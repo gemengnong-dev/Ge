@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>随机点名 + 投屏批注 - 班级管理系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.bootcdn.net/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Noto Sans SC','Microsoft YaHei',sans-serif; height:100vh; overflow:hidden; display:flex; background:#0a0a1a; }
+    
+    /* ========== 左侧工具面板 ========== */
+    .sidebar { width:370px; min-width:370px; background:rgba(255,255,255,0.04); border-right:1px solid rgba(255,255,255,0.08);
+      display:flex; flex-direction:column; overflow-y:auto; padding:16px; gap:12px; }
+    .sidebar::-webkit-scrollbar { width:4px; }
+    .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:2px; }
+    
+    .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+    .top-bar h2 { font-size:1rem; font-weight:700; color:#f7b733; }
+    .top-bar a { color:#888; text-decoration:none; font-size:0.75rem; }
+    .top-bar a:hover { color:#f7b733; }
+    
+    .section { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; }
+    .section-title { font-size:0.85rem; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+    
+    .class-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .class-chip { padding:5px 12px; border-radius:16px; border:1px solid rgba(255,255,255,0.2); background:transparent; color:#ccc; cursor:pointer; font-size:0.75rem; transition:all 0.2s; }
+    .class-chip:hover { border-color:#f7b733; color:#f7b733; }
+    .class-chip.active { background:linear-gradient(135deg,#fc4a1a,#f7b733); border-color:transparent; color:#fff; font-weight:700; }
+    
+    .pick-area { text-align:center; padding:8px 0; }
+    .pick-display { font-size:2.2rem; font-weight:900; min-height:50px; display:flex; align-items:center; justify-content:center; color:#f7b733;
+      text-shadow:0 0 30px rgba(247,183,51,0.3); transition:all 0.1s; }
+    .pick-display.spinning { animation:spin-text 0.08s linear infinite; }
+    @keyframes spin-text { 0%{transform:translateY(-3px)} 50%{transform:translateY(3px)} 100%{transform:translateY(-3px)} }
+    .pick-subtitle { font-size:0.7rem; color:#888; margin-top:4px; }
+    
+    .btn-row { display:flex; gap:8px; margin-top:6px; }
+    .btn-pick { flex:1; padding:12px; border:none; border-radius:8px; font-size:0.9rem; font-weight:700; cursor:pointer; transition:all 0.2s; color:#fff;
+      background:linear-gradient(135deg,#fc4a1a,#f7b733); box-shadow:0 4px 15px rgba(252,74,26,0.3); touch-action:manipulation; }
+    .btn-pick:hover { transform:scale(1.02); }
+    .btn-pick:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    .btn-pick.stop { background:linear-gradient(135deg,#ff4d4f,#ff7875); }
+    
+    .btn-sm { padding:6px 14px; border:none; border-radius:6px; font-size:0.75rem; cursor:pointer; touch-action:manipulation;
+      background:rgba(255,255,255,0.08); color:#ccc; border:1px solid rgba(255,255,255,0.1); transition:all 0.2s; }
+    .btn-sm:hover { background:rgba(255,255,255,0.15); }
+    .btn-sm.active { background:#1677ff; color:#fff; border-color:#1677ff; }
+    .btn-sm.danger { color:#ff4d4f; border-color:#ff4d4f; }
+    
+    .award-panel { display:none; margin-top:6px; }
+    .award-panel.show { display:block; animation:fadeIn 0.3s; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+    .picked-name { font-size:1rem; font-weight:700; color:#38ef7d; margin-bottom:8px; }
+    .award-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .award-btn { padding:6px 14px; border-radius:14px; border:1px solid; background:transparent; cursor:pointer; font-size:0.72rem; font-weight:600; transition:all 0.2s; touch-action:manipulation; }
+    .award-btn.diligence { border-color:#667eea; color:#667eea; }
+    .award-btn.diligence:hover,.award-btn.diligence.selected { background:#667eea; color:#fff; }
+    .award-btn.exp { border-color:#38ef7d; color:#38ef7d; }
+    .award-btn.exp:hover,.award-btn.exp.selected { background:#38ef7d; color:#0a0a1a; }
+    
+    .exclude-area { margin-top:8px; }
+    .exclude-area label { font-size:0.7rem; color:#888; display:inline-flex; align-items:center; gap:4px; margin:2px 6px; }
+    
+    .history-list { max-height:120px; overflow-y:auto; }
+    .history-item { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.7rem; }
+    .history-name { font-weight:600; color:#f7b733; }
+    .history-award { color:#38ef7d; }
+    .history-time { color:#555; }
+    
+    /* 多页 */
+    .page-controls { display:flex; align-items:center; gap:8px; }
+    .page-indicator { font-size:0.8rem; color:#aaa; min-width:60px; text-align:center; }
+    .page-btn { width:28px; height:28px; border-radius:6px; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.06); color:#ccc; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; justify-content:center; transition:0.2s; }
+    .page-btn:hover { background:rgba(255,255,255,0.12); }
+    .page-btn:disabled { opacity:0.3; cursor:default; }
+
+    /* 历史笔记 */
+    .note-list { max-height:200px; overflow-y:auto; }
+    .note-item { display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.7rem; cursor:pointer; border-radius:4px; transition:0.15s; }
+    .note-item:hover { background:rgba(255,255,255,0.05); }
+    .note-item .note-title { flex:1; color:#ccc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .note-item .note-meta { color:#666; font-size:0.65rem; white-space:nowrap; }
+    .note-delete { color:#ff4d4f; cursor:pointer; padding:2px 6px; border-radius:3px; font-size:0.8rem; transition:0.15s; }
+    .note-delete:hover { background:rgba(255,77,79,0.15); }
+
+    /* 摄像头 */
+    #cameraVideo { width:100%; border-radius:8px; background:#000; object-fit:cover; min-height:120px; display:block; }
+    #cameraPlaceholder { width:100%; height:120px; border-radius:8px; background:rgba(0,0,0,0.3); border:1px dashed rgba(255,255,255,0.15);
+      display:flex; align-items:center; justify-content:center; color:#555; font-size:0.8rem; cursor:pointer; }
+    
+    /* 颜色/工具 */
+    .color-row { display:flex; gap:8px; margin:8px 0; justify-content:space-between; }
+    .color-dot { width:32px; height:32px; border-radius:50%; border:3px solid transparent; cursor:pointer; touch-action:manipulation; transition:all 0.2s; }
+    .color-dot.active { border-color:#fff; transform:scale(1.15); }
+    .size-slider { width:100%; height:6px; margin:6px 0; accent-color:#1677ff; }
+    
+    /* Toast */
+    .toast { position:fixed; top:16px; right:16px; padding:10px 20px; border-radius:8px; color:#fff; font-weight:600; z-index:9999; display:none; font-size:0.85rem; }
+    .toast.success { background:linear-gradient(135deg,#38ef7d,#11998e); }
+    .toast.error { background:linear-gradient(135deg,#fc4a1a,#f7b733); }
+    
+    /* ========== 右侧投屏画布 ========== */
+    .canvas-area { flex:1; display:flex; flex-direction:column; background:#1a1a2e; }
+    .canvas-topbar { display:flex; align-items:center; gap:10px; padding:8px 16px; background:rgba(0,0,0,0.3); border-bottom:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; }
+    .canvas-topbar .title { font-size:0.85rem; color:#aaa; margin-right:auto; }
+    .canvas-wrap { flex:1; padding:12px; display:flex; align-items:center; justify-content:center; }
+    #annotationCanvas { border:2px solid rgba(255,255,255,0.1); border-radius:8px; background:#fff; touch-action:none; cursor:crosshair; }
+    .canvas-empty { color:#555; font-size:1.2rem; text-align:center; }
+    
+    /* 响应式：小屏幕隐藏侧栏 */
+    @media (max-width:768px) {
+      .sidebar { width:100%; min-width:auto; max-height:45vh; }
+      body { flex-direction:column; }
+      .canvas-area { min-height:50vh; }
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- ====== 左侧工具面板 ====== -->
+  <div class="sidebar" id="sidebar">
+    <div class="top-bar">
+      <h2><i class="bi bi-shuffle"></i> 随机点名</h2>
+      <a href="/teacher-dashboard.html"><i class="bi bi-arrow-left"></i> 返回控制台</a>
+    </div>
+
+    <!-- 选择班级 -->
+    <div class="section">
+      <div class="section-title" style="color:#f7b733;"><i class="bi bi-people-fill"></i> 选择班级</div>
+      <div class="class-chips" id="classChips">加载中...</div>
+    </div>
+
+    <!-- 随机点名 -->
+    <div class="section" id="pickCard" style="display:none;">
+      <div class="section-title" style="color:#f7b733;"><i class="bi bi-dice-5"></i> 随机抽取</div>
+      <div class="pick-area">
+        <div class="pick-display" id="pickDisplay">?</div>
+        <div class="pick-subtitle" id="pickSubtitle"></div>
+        <button class="btn-pick" id="btnPick" onclick="startPick()">🎲 随机点名</button>
+      </div>
+
+      <div class="exclude-area" id="excludeArea" style="display:none;">
+        <div style="font-size:0.7rem;color:#888;margin-bottom:4px;">
+          📋 已点学生：
+          <button class="btn-sm" onclick="resetPicked()">🔄 重置</button>
+        </div>
+        <div id="excludeList"></div>
+      </div>
+
+      <div class="award-panel" id="awardPanel">
+        <div class="picked-name" id="pickedName"></div>
+        <div style="font-size:0.75rem;color:#aaa;margin-bottom:6px;">选择奖励：</div>
+        <div class="award-row">
+          <button class="award-btn diligence" onclick="toggleAward(this,'diligence',5)">勤学点+5</button>
+          <button class="award-btn diligence" onclick="toggleAward(this,'diligence',10)">勤学点+10</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',5)">经验+5</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',10)">经验+10</button>
+          <button class="award-btn exp" onclick="toggleAward(this,'exp',20)">经验+20</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-sm" style="background:linear-gradient(135deg,#38ef7d,#11998e);color:#fff;border:none;" onclick="confirmAward()">✅ 发放</button>
+          <button class="btn-sm" onclick="skipAward()">跳过</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 摄像头 -->
+    <div class="section">
+      <div class="section-title" style="color:#4096ff;"><i class="bi bi-camera-video-fill"></i> 📷 加载图片</div>
+      <div style="font-size:0.7rem;color:#f7b733;margin-bottom:4px;">💡 请用 HTTPS 访问以启用摄像头：<br><code>https://47.117.247.161/teacher-picker.html</code></div>
+      <video id="cameraVideo" autoplay playsinline muted style="display:none;width:100%;border-radius:6px;max-height:120px;object-fit:cover;"></video>
+      <div id="cameraPlaceholder" onclick="initCamera()">📷 点击启用摄像头</div>
+      <div class="btn-row" style="margin-top:4px;">
+        <button class="btn-sm" style="flex:1;background:#1677ff;color:#fff;border:none;" id="captureBtn" disabled onclick="capturePhoto()">拍照</button>
+        <button class="btn-sm" style="flex:1;background:#555;color:#ccc;border:none;position:relative;overflow:hidden;" onclick="document.getElementById('fileUpload').click()">
+          📁 上传图片
+          <input type="file" id="fileUpload" accept="image/*" style="position:absolute;opacity:0;left:0;top:0;width:100%;height:100%;cursor:pointer;" onchange="uploadToCanvas(event)">
+        </button>
+      </div>
+    </div>
+
+    <!-- 批注工具 -->
+    <div class="section">
+      <div class="section-title" style="color:#4096ff;"><i class="bi bi-pencil-fill"></i> ✏️ 批注工具</div>
+      <div class="btn-row">
+        <button class="btn-sm active" id="brushBtn" onclick="setTool('brush')">画笔</button>
+        <button class="btn-sm" id="moveBtn" onclick="setTool('move')">移动</button>
+        <button class="btn-sm" id="eraserBtn" onclick="setTool('eraser')">橡皮擦</button>
+      </div>
+      <div class="color-row" id="colorRow">
+        <div class="color-dot active" style="background:#ff0000;" data-color="#ff0000" onclick="setColor(this,'#ff0000')"></div>
+        <div class="color-dot" style="background:#0000ff;" data-color="#0000ff" onclick="setColor(this,'#0000ff')"></div>
+        <div class="color-dot" style="background:#000000;" data-color="#000000" onclick="setColor(this,'#000000')"></div>
+        <div class="color-dot" style="background:#00aa00;" data-color="#00aa00" onclick="setColor(this,'#00aa00')"></div>
+        <div class="color-dot" style="background:#ff8c00;" data-color="#ff8c00" onclick="setColor(this,'#ff8c00')"></div>
+      </div>
+      <label style="font-size:0.7rem;color:#888;">笔触粗细: <span id="sizeVal">5</span>px</label>
+      <input type="range" class="size-slider" id="sizeRange" min="1" max="50" value="5" oninput="document.getElementById('sizeVal').textContent=this.value;if(fcanvas)fcanvas.freeDrawingBrush.width=parseInt(this.value)">
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn-sm" onclick="zoomCanvas(1.2)">🔍+</button>
+        <button class="btn-sm" onclick="zoomCanvas(0.8)">🔍-</button>
+        <button class="btn-sm" onclick="resetView()">重置</button>
+        <button class="btn-sm danger" onclick="clearAnnotations()">清空</button>
+      </div>
+    </div>
+
+    <!-- 点名记录 -->
+    <div class="section" id="historyCard" style="display:none;">
+      <div class="section-title" style="color:#f7b733;"><i class="bi bi-clock-history"></i> 点名记录</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+
+    <!-- 历史笔记 -->
+    <div class="section" id="noteHistory" style="display:none;">
+      <div class="section-title" style="color:#38ef7d;"><i class="bi bi-journal-text"></i> 已保存笔记</div>
+      <div class="note-list" id="noteList">加载中...</div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn-sm" onclick="toggleHistory()">✕ 收起</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 右侧投屏画布 ====== -->
+  <div class="canvas-area">
+    <div class="canvas-topbar">
+      <span class="title">📺 投屏批注区</span>
+      <div class="page-controls">
+        <button class="page-btn" onclick="prevPage()" title="上一页">◀</button>
+        <span class="page-indicator" id="pageIndicator">1/1</span>
+        <button class="page-btn" onclick="nextPage()" title="下一页">▶</button>
+        <button class="page-btn" onclick="newPage()" title="添加空白页" style="font-size:1.2rem;">+</button>
+      </div>
+      <button class="btn-sm" onclick="saveToServer()" style="background:linear-gradient(135deg,#38ef7d,#11998e);color:#fff;border:none;">💾 保存到服务器</button>
+      <button class="btn-sm" onclick="toggleHistory()" style="background:#555;color:#ccc;border:none;">📋 笔记</button>
+    </div>
+    <div class="canvas-wrap" id="canvasContainer">
+      <canvas id="annotationCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ========== 认证 ==========
+    var token = localStorage.getItem('token');
+    if (!token) { location.href = '/login.html'; }
+    var headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+
+    // ========== 随机点名 ==========
+    var classes = [];
+    var selectedClassId = null;
+    var students = [];
+    var pickedStudent = null;
+    var pickedIds = [];
+    var selectedAwards = { diligence: 0, exp: 0 };
+    var isSpinning = false;
+    var historyList = [];
+
+    fetch('/api/classes/my-classes', { headers: headers })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        classes = data.classes || data || [];
+        var html = '';
+        classes.forEach(function(c) {
+          html += '<button class="class-chip" data-id="' + c.id + '" onclick="selectClass(' + c.id + ')">' + c.name + '</button>';
+        });
+        document.getElementById('classChips').innerHTML = html || '<span style="color:#888">暂无班级</span>';
+      });
+
+    function selectClass(classId) {
+      selectedClassId = classId;
+      pickedIds = [];
+      historyList = [];
+      document.querySelectorAll('.class-chip').forEach(function(el) {
+        el.classList.toggle('active', parseInt(el.dataset.id) === classId);
+      });
+      document.getElementById('pickCard').style.display = 'block';
+      document.getElementById('pickDisplay').textContent = '?';
+      document.getElementById('pickSubtitle').textContent = '加载中...';
+      document.getElementById('awardPanel').classList.remove('show');
+      document.getElementById('historyCard').style.display = 'none';
+      document.getElementById('excludeArea').style.display = 'none';
+
+      fetch('/api/picker/class-students/' + classId, { headers: headers })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          students = data.students || [];
+          document.getElementById('pickSubtitle').textContent = '共 ' + students.length + ' 名学生';
+        });
+    }
+
+    function startPick() {
+      if (isSpinning || !selectedClassId) return;
+      isSpinning = true;
+      var btn = document.getElementById('btnPick');
+      btn.disabled = true;
+      btn.textContent = '⏳ 抽取中...';
+      btn.classList.add('stop');
+      document.getElementById('awardPanel').classList.remove('show');
+
+      var display = document.getElementById('pickDisplay');
+      display.classList.add('spinning');
+
+      var count = 0;
+      var maxCount = 20;
+      var interval = setInterval(function() {
+        if (students.length === 0) { clearInterval(interval); return; }
+        var rand = students[Math.floor(Math.random() * students.length)];
+        display.textContent = rand.real_name || rand.student_id || '?';
+        count++;
+        if (count >= maxCount) {
+          clearInterval(interval);
+          fetch('/api/picker/random-pick/' + selectedClassId, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ excludeIds: pickedIds })
+          })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            isSpinning = false;
+            display.classList.remove('spinning');
+            btn.disabled = false;
+            btn.textContent = '🎲 随机点名';
+            btn.classList.remove('stop');
+            if (!data.student) {
+              display.textContent = '😴';
+              document.getElementById('pickSubtitle').textContent = '所有学生都已点过，点击重置继续';
+              return;
+            }
+            pickedStudent = data.student;
+            pickedIds.push(data.student.id);
+            display.textContent = data.student.real_name || data.student.student_id;
+            document.getElementById('pickSubtitle').textContent = '剩余 ' + data.remaining + ' 名学生未点';
+            document.getElementById('pickedName').textContent = (data.student.real_name || data.student.student_id) + ' 被点名！';
+            selectedAwards = { diligence: 0, exp: 0 };
+            document.querySelectorAll('.award-btn').forEach(function(b) { b.classList.remove('selected'); });
+            document.getElementById('awardPanel').classList.add('show');
+            updateExcludeList();
+          });
+        }
+      }, 75);
+    }
+
+    function updateExcludeList() {
+      if (pickedIds.length === 0) {
+        document.getElementById('excludeArea').style.display = 'none';
+        return;
+      }
+      document.getElementById('excludeArea').style.display = 'block';
+      var html = '';
+      pickedIds.forEach(function(sid) {
+        var s = students.find(function(st) { return st.id === sid; });
+        if (s) html += '<label><input type="checkbox" checked disabled> ' + (s.real_name || s.student_id) + '</label>';
+      });
+      document.getElementById('excludeList').innerHTML = html;
+    }
+
+    function resetPicked() {
+      pickedIds = [];
+      document.getElementById('excludeArea').style.display = 'none';
+      document.getElementById('pickDisplay').textContent = '?';
+      document.getElementById('pickSubtitle').textContent = '共 ' + students.length + ' 名学生';
+      showToast('已重置，可重新点名', 'success');
+    }
+
+    function toggleAward(btn, type, value) {
+      if (btn.classList.contains('selected')) {
+        btn.classList.remove('selected');
+        selectedAwards[type] = 0;
+      } else {
+        document.querySelectorAll('.award-btn.' + type).forEach(function(b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        selectedAwards[type] = value;
+      }
+    }
+
+    function confirmAward() {
+      if (!pickedStudent) return;
+      if (selectedAwards.diligence <= 0 && selectedAwards.exp <= 0) {
+        showToast('请至少选择一种奖励', 'error');
+        return;
+      }
+      var parts = [];
+      if (selectedAwards.diligence > 0) parts.push('勤学点+' + selectedAwards.diligence);
+      if (selectedAwards.exp > 0) parts.push('经验+' + selectedAwards.exp);
+
+      fetch('/api/picker/award', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          studentId: pickedStudent.id,
+          diligencePoints: selectedAwards.diligence,
+          expPoints: selectedAwards.exp,
+          reason: '随机点名回答问题'
+        })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.error) { showToast(data.error, 'error'); return; }
+        showToast(pickedStudent.real_name + ' 获得 ' + parts.join('、'), 'success');
+        historyList.unshift({
+          name: pickedStudent.real_name || pickedStudent.student_id,
+          award: parts.join('、'),
+          time: new Date().toLocaleTimeString()
+        });
+        renderHistory();
+        document.getElementById('awardPanel').classList.remove('show');
+      });
+    }
+
+    function skipAward() {
+      if (pickedStudent) {
+        historyList.unshift({
+          name: pickedStudent.real_name || pickedStudent.student_id,
+          award: '未奖励',
+          time: new Date().toLocaleTimeString()
+        });
+        renderHistory();
+      }
+      document.getElementById('awardPanel').classList.remove('show');
+    }
+
+    function renderHistory() {
+      if (historyList.length === 0) return;
+      document.getElementById('historyCard').style.display = 'block';
+      var html = '';
+      historyList.forEach(function(h) {
+        html += '<div class="history-item"><span class="history-name">' + h.name + '</span><span class="history-award">' + h.award + '</span><span class="history-time">' + h.time + '</span></div>';
+      });
+      document.getElementById('historyList').innerHTML = html;
+    }
+
+    function showToast(msg, type) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + type;
+      t.style.display = 'block';
+      setTimeout(function() { t.style.display = 'none'; }, 2500);
+    }
+
+    // 将画布背景图同步到当前页（拍照/上传图片后调用）
+    function syncPageFromCanvas(img) {
+      var src = img._element ? img._element.src : null;
+      if (pages.length === 0) {
+        pages.push({ imageData: src, annotationsJson: null });
+      } else {
+        if (!pages[currentPage]) pages[currentPage] = {};
+        pages[currentPage].imageData = src;
+        pages[currentPage].annotationsJson = null;
+      }
+      updatePageIndicator();
+    }
+
+    // ========== 画布初始化 (Fabric.js) ==========
+    var fcanvas;
+    var isEraserMode = false;
+    var currentTool = 'brush';
+
+    // ========== 多页笔记 ==========
+    var pages = [];           // [{imageData: '...', annotationsJson: null}]
+    var currentPage = 0;      // 当前页索引
+    var noteSessionId = null; // 当前会话ID（保存后获得）
+    var savedNotes = [];      // 服务器上的笔记列表
+
+    function waitFabric(cb, retries) {
+      retries = retries || 60;
+      if (typeof fabric !== 'undefined') { cb(); return; }
+      if (retries <= 0) {
+        document.getElementById('canvasContainer').innerHTML = '<div class="canvas-empty">⚠️ Fabric.js 加载超时，请刷新页面重试</div>';
+        return;
+      }
+      setTimeout(function() { waitFabric(cb, retries - 1); }, 200);
+    }
+
+    function initCanvas() {
+      var container = document.getElementById('canvasContainer');
+      var el = document.getElementById('annotationCanvas');
+      var pad = 24;
+      var w = container.clientWidth - pad;
+      var h = container.clientHeight - pad;
+      if (w < 400) w = container.parentElement.clientWidth - pad;
+      if (h < 300) h = container.parentElement.clientHeight - pad;
+      el.width = w;
+      el.height = h;
+
+      fcanvas = new fabric.Canvas('annotationCanvas', {
+        isDrawingMode: true,
+        selection: false,
+        preserveObjectStacking: true,
+        fireRightClick: false,
+        stopContextMenu: true
+      });
+      fcanvas.freeDrawingBrush.color = '#ff0000';
+      fcanvas.freeDrawingBrush.width = 5;
+
+      // 橡皮擦
+      fcanvas.on('path:created', function(e) {
+        if (isEraserMode) {
+          e.path.set({ globalCompositeOperation: 'destination-out' });
+          fcanvas.renderAll();
+        }
+      });
+
+      // 鼠标滚轮缩放
+      fcanvas.on('mouse:wheel', function(opt) {
+        opt.e.preventDefault();
+        var delta = opt.e.deltaY;
+        var zoom = fcanvas.getZoom();
+        zoom *= 0.999 ** delta;
+        zoom = Math.max(0.2, Math.min(8, zoom));
+        var p = fcanvas.getPointer(opt.e);
+        fcanvas.zoomToPoint(p, zoom);
+      });
+
+      // 画布拖拽
+      var isDragging = false, lastX, lastY;
+      fcanvas.on('mouse:down', function(opt) {
+        if (!fcanvas.isDrawingMode) {
+          isDragging = true;
+          lastX = opt.e.clientX;
+          lastY = opt.e.clientY;
+        }
+      });
+      fcanvas.on('mouse:move', function(opt) {
+        if (isDragging && !fcanvas.isDrawingMode) {
+          var e = opt.e;
+          var vpt = fcanvas.viewportTransform;
+          vpt[4] += e.clientX - lastX;
+          vpt[5] += e.clientY - lastY;
+          fcanvas.requestRenderAll();
+          lastX = e.clientX;
+          lastY = e.clientY;
+        }
+      });
+      fcanvas.on('mouse:up', function() { isDragging = false; });
+
+      // 触摸双指缩放
+      fcanvas.on('touch:gesture', function(opt) {
+        if (opt.e.touches && opt.e.touches.length === 2) {
+          var zoom = fcanvas.getZoom() * opt.e.scale;
+          zoom = Math.max(0.2, Math.min(8, zoom));
+          fcanvas.zoomToPoint(new fabric.Point(opt.e.center.x, opt.e.center.y), zoom);
+        }
+      });
+    }
+
+    function setTool(tool) {
+      if (!fcanvas) return;
+      currentTool = tool;
+      document.getElementById('brushBtn').classList.toggle('active', tool === 'brush');
+      document.getElementById('moveBtn').classList.toggle('active', tool === 'move');
+      document.getElementById('eraserBtn').classList.toggle('active', tool === 'eraser');
+      
+      if (tool === 'move') {
+        fcanvas.isDrawingMode = false;
+        isEraserMode = false;
+        document.getElementById('annotationCanvas').style.cursor = 'grab';
+      } else if (tool === 'eraser') {
+        fcanvas.isDrawingMode = true;
+        isEraserMode = true;
+        document.getElementById('annotationCanvas').style.cursor = 'cell';
+      } else {
+        fcanvas.isDrawingMode = true;
+        isEraserMode = false;
+        document.getElementById('annotationCanvas').style.cursor = 'crosshair';
+      }
+    }
+
+    function setColor(el, color) {
+      document.querySelectorAll('.color-dot').forEach(function(d) { d.classList.remove('active'); });
+      el.classList.add('active');
+      if (fcanvas) fcanvas.freeDrawingBrush.color = color;
+    }
+
+    function zoomCanvas(factor) {
+      if (!fcanvas) return;
+      var zoom = Math.max(0.2, Math.min(8, fcanvas.getZoom() * factor));
+      var center = fcanvas.getCenterPoint();
+      fcanvas.zoomToPoint(new fabric.Point(center.x, center.y), zoom);
+    }
+
+    function resetView() {
+      if (!fcanvas) return;
+      fcanvas.setZoom(1);
+      fcanvas.viewportTransform = [1, 0, 0, 1, 0, 0];
+      fcanvas.renderAll();
+    }
+
+    function clearAnnotations() {
+      if (!fcanvas) return;
+      var bg = fcanvas.backgroundImage;
+      fcanvas.clear();
+      if (bg) fcanvas.setBackgroundImage(bg, fcanvas.renderAll.bind(fcanvas));
+      showToast('批注已清空', 'success');
+    }
+
+    function saveImage() {
+      // 保留本地下载（备用）
+      if (!fcanvas) return;
+      var url = fcanvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 });
+      var a = document.createElement('a');
+      a.download = '课堂批注_' + Date.now() + '.png';
+      a.href = url;
+      a.click();
+      showToast('图片已下载', 'success');
+    }
+
+    // ===== 多页管理 =====
+    function saveCurrentPage() {
+      // 将当前画布状态保存到 pages[currentPage]
+      if (!fcanvas) return;
+      var bgImg = fcanvas.backgroundImage;
+      var imgData = null;
+      if (bgImg && bgImg._element) {
+        imgData = bgImg._element.src;
+      }
+      // 导出批注（所有对象）
+      var annotations = [];
+      fcanvas.getObjects().forEach(function(obj) {
+        annotations.push(obj.toJSON());
+      });
+      if (!pages[currentPage]) {
+        pages[currentPage] = {};
+      }
+      pages[currentPage].imageData = imgData;
+      pages[currentPage].annotationsJson = annotations.length > 0 ? JSON.stringify(annotations) : null;
+    }
+
+    function loadPage(idx) {
+      if (idx < 0 || idx >= pages.length) return;
+      saveCurrentPage(); // 先保存当前页
+      currentPage = idx;
+      var page = pages[idx];
+      fcanvas.clear();
+      if (!page || !page.imageData) {
+        // 空白页
+        fcanvas.renderAll();
+        updatePageIndicator();
+        return;
+      }
+      // 加载背景图
+      fabric.Image.fromURL(page.imageData, function(img) {
+        var cw = fcanvas.width;
+        var ch = fcanvas.height;
+        var scale = Math.min(cw / img.width, ch / img.height);
+        img.scale(scale);
+        img.set({
+          left: (cw - img.width * scale) / 2,
+          top: (ch - img.height * scale) / 2,
+          selectable: false,
+          evented: false
+        });
+        fcanvas.setBackgroundImage(img, fcanvas.renderAll.bind(fcanvas));
+        resetView();
+      });
+      // 加载批注
+      if (page.annotationsJson) {
+        try {
+          var objects = JSON.parse(page.annotationsJson);
+          fabric.util.enlivenObjects(objects, function(objs) {
+            objs.forEach(function(o) { fcanvas.add(o); });
+            fcanvas.renderAll();
+          });
+        } catch(e) { console.log('批注恢复失败:', e); }
+      }
+      updatePageIndicator();
+    }
+
+    function newPage() {
+      saveCurrentPage();
+      pages.push({ imageData: null, annotationsJson: null });
+      currentPage = pages.length - 1;
+      fcanvas.clear();
+      fcanvas.renderAll();
+      resetView();
+      updatePageIndicator();
+      showToast('已创建第 ' + (currentPage + 1) + ' 页', 'success');
+    }
+
+    function prevPage() {
+      if (currentPage > 0) loadPage(currentPage - 1);
+    }
+
+    function nextPage() {
+      if (currentPage < pages.length - 1) loadPage(currentPage + 1);
+    }
+
+    function updatePageIndicator() {
+      var indicator = document.getElementById('pageIndicator');
+      if (indicator) {
+        indicator.textContent = pages.length > 0 ? (currentPage + 1) + '/' + pages.length : '0/0';
+      }
+    }
+
+    // ===== 保存到服务器 =====
+    async function saveToServer() {
+      if (!fcanvas) return;
+      if (pages.length === 0) {
+        showToast('请先添加页面', 'error');
+        return;
+      }
+      saveCurrentPage();
+
+      // 为每页生成图片（合成背景图+批注）
+      var pageSnapshots = [];
+      var origBg = fcanvas.backgroundImage;
+      var origObjects = fcanvas.getObjects();
+      var origObjectsJson = origObjects.map(function(o) { return o.toJSON(); });
+
+      for (var i = 0; i < pages.length; i++) {
+        // 重建第i页
+        fcanvas.clear();
+        var page = pages[i];
+        if (page && page.imageData) {
+          // 用临时方式获取当前页 snapshot
+          pageSnapshots.push({ index: i, imageData: page.imageData, annotations: page.annotationsJson });
+        } else {
+          pageSnapshots.push({ index: i, imageData: null, annotations: null });
+        }
+      }
+
+      // 恢复当前状态
+      fcanvas.clear();
+      if (origBg) fcanvas.setBackgroundImage(origBg, fcanvas.renderAll.bind(fcanvas));
+      fabric.util.enlivenObjects(origObjectsJson, function(objs) {
+        objs.forEach(function(o) { fcanvas.add(o); });
+        fcanvas.renderAll();
+      });
+
+      // 生成每页渲染好的图片
+      var savedImgs = [];
+      for (var j = 0; j < pages.length; j++) {
+        var p = pages[j];
+        if (!p || !p.imageData) { savedImgs.push(null); continue; }
+        // 临时渲染
+        fcanvas.clear();
+        var dataUrl = await renderPageToDataURL(p);
+        savedImgs.push(dataUrl);
+      }
+
+      // 恢复最终状态
+      if (origBg) fcanvas.setBackgroundImage(origBg, fcanvas.renderAll.bind(fcanvas));
+      fabric.util.enlivenObjects(origObjectsJson, function(objs) {
+        objs.forEach(function(o) { fcanvas.add(o); });
+        fcanvas.renderAll();
+      });
+
+      // 构造请求
+      var pageTitle = prompt('输入笔记名称（可选）：', '课堂笔记 ' + new Date().toLocaleString());
+      if (pageTitle === null) return; // 取消
+
+      var payload = {
+        classId: selectedClassId,
+        title: pageTitle || ('课堂笔记 ' + new Date().toLocaleString()),
+        pages: []
+      };
+
+      for (var k = 0; k < pages.length; k++) {
+        var pg = pages[k];
+        payload.pages.push({
+          imageData: savedImgs[k] || '',
+          annotationsData: pg.annotationsJson || '',
+          pageOrder: k
+        });
+      }
+
+      // 发送
+      try {
+        var url = noteSessionId
+          ? '/api/projector/update/' + noteSessionId
+          : '/api/projector/save-batch';
+        var method = 'POST';
+        var resp = await fetch(url, {
+          method: method,
+          headers: headers,
+          body: JSON.stringify(payload)
+        });
+        var data = await resp.json();
+        if (data.error) { showToast(data.error, 'error'); return; }
+        noteSessionId = data.sessionId || noteSessionId;
+        showToast('笔记已保存 ✅', 'success');
+      } catch(e) {
+        showToast('保存失败: ' + e.message, 'error');
+      }
+    }
+
+    function renderPageToDataURL(page) {
+      return new Promise(function(resolve) {
+        if (!page || !page.imageData) { resolve(null); return; }
+        // 清空画布
+        fcanvas.clear();
+        fabric.Image.fromURL(page.imageData, function(img) {
+          var cw = fcanvas.width;
+          var ch = fcanvas.height;
+          var scale = Math.min(cw / img.width, ch / img.height);
+          img.scale(scale);
+          img.set({
+            left: (cw - img.width * scale) / 2,
+            top: (ch - img.height * scale) / 2,
+            selectable: false, evented: false
+          });
+          fcanvas.setBackgroundImage(img, function() {
+            // 加载批注
+            if (page.annotationsJson) {
+              try {
+                var objects = JSON.parse(page.annotationsJson);
+                fabric.util.enlivenObjects(objects, function(objs) {
+                  objs.forEach(function(o) { fcanvas.add(o); });
+                  fcanvas.renderAll();
+                  var url = fcanvas.toDataURL({ format: 'png', quality: 0.85, multiplier: 2 });
+                  resolve(url);
+                });
+              } catch(e) {
+                var url = fcanvas.toDataURL({ format: 'png', quality: 0.85, multiplier: 2 });
+                resolve(url);
+              }
+            } else {
+              fcanvas.renderAll();
+              var url = fcanvas.toDataURL({ format: 'png', quality: 0.85, multiplier: 2 });
+              resolve(url);
+            }
+          });
+        });
+      });
+    }
+
+    // ===== 历史笔记 =====
+    function toggleHistory() {
+      var panel = document.getElementById('noteHistory');
+      if (!panel) return;
+      var visible = panel.style.display !== 'none';
+      if (visible) {
+        panel.style.display = 'none';
+      } else {
+        panel.style.display = 'block';
+        loadNotes();
+      }
+    }
+
+    async function loadNotes() {
+      var list = document.getElementById('noteList');
+      list.innerHTML = '加载中...';
+      try {
+        var resp = await fetch('/api/projector/list', { headers: headers });
+        var data = await resp.json();
+        if (data.error) { list.innerHTML = '<span style="color:#888">暂无笔记</span>'; return; }
+        savedNotes = data.notes || [];
+        renderNotes();
+      } catch(e) {
+        list.innerHTML = '<span style="color:#ff4d4f">加载失败</span>';
+      }
+    }
+
+    function renderNotes() {
+      var list = document.getElementById('noteList');
+      if (savedNotes.length === 0) {
+        list.innerHTML = '<span style="color:#888;font-size:0.75rem;">暂无保存的笔记</span>';
+        return;
+      }
+      var html = '';
+      savedNotes.forEach(function(n) {
+        var title = n.title || '未命名';
+        var pageCount = n.page_count || 1;
+        var time = n.created_at ? new Date(n.created_at).toLocaleString() : '';
+        html += '<div class="note-item" onclick="loadNote(' + n.id + ')">';
+        html += '<span class="note-title">📄 ' + title + '</span>';
+        html += '<span class="note-meta">' + pageCount + '页 ' + time + '</span>';
+        html += '<span class="note-delete" onclick="event.stopPropagation();deleteNote(' + n.id + ')">🗑</span>';
+        html += '</div>';
+      });
+      list.innerHTML = html;
+    }
+
+    async function loadNote(id) {
+      try {
+        var resp = await fetch('/api/projector/view/' + id, { headers: headers });
+        var data = await resp.json();
+        if (data.error) { showToast(data.error, 'error'); return; }
+        var note = data.note;
+        pages = [];
+        if (note.pages && note.pages.length > 0) {
+          note.pages.forEach(function(p) {
+            pages.push({
+              imageData: p.image_data || null,
+              annotationsJson: p.annotations_data || null,
+              id: p.id
+            });
+          });
+        }
+        noteSessionId = note.id;
+        currentPage = 0;
+        loadPage(0);
+        document.getElementById('noteHistory').style.display = 'none';
+        showToast('已加载: ' + (note.title || '笔记'), 'success');
+      } catch(e) {
+        showToast('加载失败: ' + e.message, 'error');
+      }
+    }
+
+    async function deleteNote(id) {
+      if (!confirm('确定删除这条笔记？')) return;
+      try {
+        var resp = await fetch('/api/projector/delete-session/' + id, {
+          method: 'DELETE',
+          headers: headers
+        });
+        var data = await resp.json();
+        if (data.error) { showToast(data.error, 'error'); return; }
+        showToast('已删除', 'success');
+        loadNotes();
+      } catch(e) {
+        showToast('删除失败', 'error');
+      }
+    }
+
+    // ========== 摄像头 ==========
+    var cameraStream = null;
+
+    async function initCamera() {
+      var video = document.getElementById('cameraVideo');
+      var placeholder = document.getElementById('cameraPlaceholder');
+      var btn = document.getElementById('captureBtn');
+      if (cameraStream) {
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        btn.disabled = false;
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        placeholder.innerHTML = '⚠️ 摄像头需要 HTTPS<br><small style="color:#aaa">请用 <code>https://47.117.247.161/teacher-picker.html</code><br>或使用"上传图片"按钮</small>';
+        showToast('摄像头需要 HTTPS 访问', 'error');
+        return;
+      }
+      placeholder.textContent = '⏳ 请求摄像头权限...';
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        btn.disabled = false;
+        showToast('摄像头已就绪', 'success');
+      } catch(e) {
+        console.error('Camera error:', e.name, e.message);
+        if (e.name === 'NotAllowedError') {
+          placeholder.innerHTML = '🔒 权限被拒<br><small style="color:#aaa">请允许摄像头权限后刷新</small>';
+          showToast('请在浏览器设置中允许摄像头', 'error');
+        } else if (e.name === 'NotFoundError') {
+          placeholder.innerHTML = '📷 未检测到摄像头<br><small style="color:#aaa">可用"上传图片"代替</small>';
+          showToast('未检测到摄像头设备', 'error');
+        } else {
+          placeholder.innerHTML = '❌ 摄像头不可用<br><small style="color:#aaa">可用"上传图片"代替</small>';
+          showToast('摄像头错误：' + e.message, 'error');
+        }
+      }
+    }
+
+    function uploadToCanvas(event) {
+      if (!fcanvas) { showToast('画布尚未就绪', 'error'); return; }
+      var file = event.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        fabric.Image.fromURL(e.target.result, function(img) {
+          var cw = fcanvas.width;
+          var ch = fcanvas.height;
+          var scale = Math.min(cw / img.width, ch / img.height);
+          img.scale(scale);
+          img.set({
+            left: (cw - img.width * scale) / 2,
+            top: (ch - img.height * scale) / 2,
+            selectable: false,
+            evented: false
+          });
+          fcanvas.clear();
+          fcanvas.setBackgroundImage(img, fcanvas.renderAll.bind(fcanvas));
+          resetView();
+          syncPageFromCanvas(img);
+          showToast('图片已加载到画布', 'success');
+        });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function capturePhoto() {
+      if (!fcanvas) { showToast('画布尚未就绪', 'error'); return; }
+      var video = document.getElementById('cameraVideo');
+      if (!video.videoWidth) { showToast('摄像头尚未就绪', 'error'); return; }
+
+      var tmp = document.createElement('canvas');
+      tmp.width = video.videoWidth;
+      tmp.height = video.videoHeight;
+      tmp.getContext('2d').drawImage(video, 0, 0, tmp.width, tmp.height);
+      var dataUrl = tmp.toDataURL('image/png');
+
+      fabric.Image.fromURL(dataUrl, function(img) {
+        var cw = fcanvas.width;
+        var ch = fcanvas.height;
+        var scale = Math.min(cw / img.width, ch / img.height);
+        img.scale(scale);
+        img.set({
+          left: (cw - img.width * scale) / 2,
+          top: (ch - img.height * scale) / 2,
+          selectable: false,
+          evented: false
+        });
+        fcanvas.clear();
+        fcanvas.setBackgroundImage(img, fcanvas.renderAll.bind(fcanvas));
+        resetView();
+        syncPageFromCanvas(img);
+        showToast('照片已加载到画布', 'success');
+      });
+    }
+
+    // ========== 窗口大小自适应 ==========
+    function resizeCanvas() {
+      if (!fcanvas) return;
+      var container = document.getElementById('canvasContainer');
+      var w = container.clientWidth - 24;
+      var h = container.clientHeight - 24;
+      if (w < 200) w = 600;
+      if (h < 200) h = 400;
+      fcanvas.setWidth(w);
+      fcanvas.setHeight(h);
+      fcanvas.renderAll();
+    }
+
+    // 等 Fabric.js 加载完再初始化
+    waitFabric(function() {
+      initCanvas();
+      pages = [{ imageData: null, annotationsJson: null }];
+      currentPage = 0;
+      updatePageIndicator();
+      setTimeout(function() { resizeCanvas(); }, 200);
+    });
+
+    window.addEventListener('resize', function() {
+      resizeCanvas();
+    });
+  </script>
+</body>
+</html>

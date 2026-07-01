@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>单词库管理 - 英语单词连连看</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(160deg, #0d1b2a 0%, #1b2838 40%, #16213e 100%);
+      min-height: 100vh; color: #e8e8e8; padding: 20px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    .topbar {
+      background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+      padding: 12px 20px; margin-bottom: 20px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .back-link { color: #a78bfa; text-decoration: none; font-weight: 500; }
+    .back-link:hover { color: #c4b5fd; }
+    .card-custom {
+      background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+      padding: 24px; margin-bottom: 20px;
+    }
+    .btn-purple {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; border: none; padding: 10px 24px; border-radius: 8px;
+      font-weight: 500; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-purple:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+    .btn-danger-custom {
+      background: #e74c3c; color: white; border: none;
+      padding: 8px 16px; border-radius: 6px; cursor: pointer;
+    }
+    .word-item {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; padding: 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .word-pair { font-size: 1.1rem; }
+    .word-en { color: #64b5f6; font-weight: 600; }
+    .word-zh { color: #aaa; margin-left: 10px; }
+    #toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.85); color: white; padding: 12px 30px;
+      border-radius: 10px; font-size: 1rem; z-index: 1000; opacity: 0;
+      pointer-events: none; transition: opacity 0.3s;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a href="/student-match3.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回游戏</a>
+      <h2 style="color: #c4b5fd; margin: 0;">单词库管理</h2>
+      <div></div>
+    </div>
+
+    <div class="card-custom">
+      <h4 style="color: #64b5f6; margin-bottom: 20px;">添加单词</h4>
+      <ul class="nav nav-tabs mb-3" id="addTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual" type="button" role="tab">手动添加</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="batch-tab" data-bs-toggle="tab" data-bs-target="#batch" type="button" role="tab">批量添加</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="image-tab" data-bs-toggle="tab" data-bs-target="#image" type="button" role="tab">图片识别</button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="addTabContent">
+        <!-- 手动添加 -->
+        <div class="tab-pane fade show active" id="manual" role="tabpanel">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label style="color: #aaa; margin-bottom: 8px; display: block;">英语单词</label>
+              <input type="text" id="wordEn" class="form-control" placeholder="例如: apple" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white;">
+            </div>
+            <div class="col-md-6">
+              <label style="color: #aaa; margin-bottom: 8px; display: block;">中文翻译</label>
+              <input type="text" id="wordZh" class="form-control" placeholder="例如: 苹果" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white;">
+            </div>
+          </div>
+          <button class="btn-purple mt-3" onclick="addWord()"><i class="bi bi-plus-circle"></i> 添加单词</button>
+        </div>
+
+        <!-- 批量添加 -->
+        <div class="tab-pane fade" id="batch" role="tabpanel">
+          <label style="color: #aaa; margin-bottom: 8px; display: block;">批量输入（一行一个单词对，格式：英文=中文）</label>
+          <textarea id="batchInput" class="form-control" rows="8" placeholder="apple=苹果&#10;banana=香蕉&#10;cat=猫" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white;"></textarea>
+          <button class="btn-purple mt-3" onclick="batchAddWords()"><i class="bi bi-upload"></i> 批量添加</button>
+        </div>
+
+        <!-- 图片识别 -->
+        <div class="tab-pane fade" id="image" role="tabpanel">
+          <label style="color: #aaa; margin-bottom: 8px; display: block;">上传包含英语单词的图片（Tesseract.js识别）</label>
+          <input type="file" id="imageInput" accept="image/*" class="form-control" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; margin-bottom: 15px;">
+          <div id="ocrStatus" style="color: #aaa; margin-bottom: 15px;"></div>
+          <div id="ocrResult" style="display: none;">
+            <h6 style="color: #64b5f6;">识别结果：</h6>
+            <div id="ocrWords" style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; margin-bottom: 15px;"></div>
+            <button class="btn-purple" onclick="addOcrWords()"><i class="bi bi-check-circle"></i> 添加到单词库</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-custom">
+      <h4 style="color: #64b5f6; margin-bottom: 20px;">单词库列表 (<span id="wordCount">0</span> 个单词)</h4>
+      <div id="wordList"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login.html';
+
+    function api(path, opts = {}) {
+      return fetch(path, {
+        ...opts,
+        headers: { 'Authorization': 'Bearer ' + token, ...(opts.headers || {}) }
+      }).then(r => r.json()).catch(() => null);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // ========== 加载单词列表 ==========
+    async function loadWords() {
+      const words = await api('/api/match3/words');
+      if (!words) return;
+      
+      document.getElementById('wordCount').textContent = words.length;
+      const list = document.getElementById('wordList');
+      
+      if (words.length === 0) {
+        list.innerHTML = '<p style="color: #666; text-align: center; padding: 40px 0;">暂无单词，请先添加</p>';
+        return;
+      }
+      
+      list.innerHTML = words.map((w, idx) => `
+        <div class="word-item">
+          <div class="word-pair">
+            <span class="word-en">${w.word}</span>
+            <span class="word-zh">${w.translation || ''}</span>
+          </div>
+          <button class="btn-danger-custom" onclick="deleteWord(${w.id})"><i class="bi bi-trash"></i> 删除</button>
+        </div>
+      `).join('');
+    }
+
+    // ========== 添加单词 ==========
+    async function addWord() {
+      const en = document.getElementById('wordEn').value.trim();
+      const zh = document.getElementById('wordZh').value.trim();
+      
+      if (!en || !zh) {
+        showToast('请填写完整的单词和翻译！');
+        return;
+      }
+      
+      const result = await api('/api/match3/words', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ word: en, translation: zh, difficulty: 1 })
+      });
+      
+      if (result && result.id) {
+        showToast('添加成功！');
+        document.getElementById('wordEn').value = '';
+        document.getElementById('wordZh').value = '';
+        loadWords();
+      } else {
+        showToast('添加失败，请重试');
+      }
+    }
+
+    // ========== 批量添加 ==========
+    async function batchAddWords() {
+      const input = document.getElementById('batchInput').value.trim();
+      if (!input) return;
+      
+      const lines = input.split('\n').filter(l => l.includes('='));
+      let success = 0;
+      
+      for (const line of lines) {
+        const [en, zh] = line.split('=').map(s => s.trim());
+        if (!en || !zh) continue;
+        
+        const result = await api('/api/match3/words', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ word: en, translation: zh, difficulty: 1 })
+        });
+        
+        if (result && result.id) success++;
+      }
+      
+      showToast(`成功添加 ${success} 个单词！`);
+      document.getElementById('batchInput').value = '';
+      loadWords();
+    }
+
+    // ========== 图片识别 ==========
+    document.getElementById('imageInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      const status = document.getElementById('ocrStatus');
+      status.textContent = '正在识别...';
+      
+      // 加载 Tesseract.js
+      if (!window.Tesseract) {
+        status.textContent = '正在加载识别引擎...';
+        await new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          script.onload = resolve;
+          document.head.appendChild(script);
+        });
+      }
+      
+      status.textContent = '识别中...';
+      
+      try {
+        const { data: { text } } = await Tesseract.recognize(file, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing') {
+              status.textContent = `识别中... ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        
+        // 提取单词（简单处理：按行分割，取英文单词）
+        const words = text.split('\n').map(w => w.trim()).filter(w => /^[a-zA-Z]+$/.test(w));
+        
+        status.textContent = `识别完成！找到 ${words.length} 个单词`;
+        document.getElementById('ocrResult').style.display = 'block';
+        document.getElementById('ocrWords').innerHTML = words.map(w => `<span class="word-en" style="margin-right: 10px;">${w}</span>`).join('');
+        
+        // 保存到全局变量
+        window.ocrWords = words;
+      } catch (err) {
+        status.textContent = '识别失败：' + err.message;
+      }
+    });
+
+    async function addOcrWords() {
+      if (!window.ocrWords || window.ocrWords.length === 0) {
+        showToast('没有可添加的单词！');
+        return;
+      }
+      
+      let success = 0;
+      for (const word of window.ocrWords) {
+        const result = await api('/api/match3/words', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ word: word, translation: '', difficulty: 1 })
+        });
+        if (result && result.id) success++;
+      }
+      
+      showToast(`成功添加 ${success} 个单词！`);
+      document.getElementById('ocrResult').style.display = 'none';
+      document.getElementById('imageInput').value = '';
+      loadWords();
+    }
+
+    // ========== 删除单词 ==========
+    async function deleteWord(id) {
+      if (!confirm('确定删除这个单词吗？')) return;
+      
+      const result = await api(`/api/match3/words/${id}`, { method: 'DELETE' });
+      if (result && result.success) {
+        showToast('删除成功！');
+        loadWords();
+      } else {
+        showToast('删除失败！');
+      }
+    }
+
+    // ========== 初始化 ==========
+    window.onload = () => {
+      loadWords();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 班级管理系统</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="/js/gameSound-fallback.js"></script>
+  <script src="/js/sound-engine.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      background: #0a0a1a;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #fff;
+    }
+
+    /* 动态背景 */
+    .bg-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(108,92,231,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(79,172,254,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 60% 80%, rgba(168,85,247,0.1) 0%, transparent 50%),
+        linear-gradient(180deg, #0a0a1a 0%, #0d1025 40%, #111033 100%);
+    }
+    .glow-orb {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      pointer-events: none; z-index: 0;
+      animation: orb-drift 8s ease-in-out infinite alternate;
+    }
+    .glow-orb-1 { width: 300px; height: 300px; background: rgba(108,92,231,0.15); top: 15%; left: 10%; }
+    .glow-orb-2 { width: 250px; height: 250px; background: rgba(79,172,254,0.1); bottom: 20%; right: 10%; animation-delay: -4s; }
+    @keyframes orb-drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, -20px) scale(1.15); }
+    }
+
+    /* 粒子 */
+    .particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+    .particle {
+      position: absolute; width: 4px; height: 4px;
+      background: rgba(168,85,247,0.6); border-radius: 50%;
+      animation: float-up linear infinite;
+      box-shadow: 0 0 6px rgba(168,85,247,0.4), 0 0 12px rgba(168,85,247,0.2);
+    }
+    @keyframes float-up {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 1; transform: translateY(90vh) scale(1); }
+      90% { opacity: 0.6; }
+      100% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+    }
+
+    /* 主区域 */
+    .main-content {
+      position: relative; z-index: 10; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* Logo */
+    .logo-area { text-align: center; margin-bottom: 36px; animation: fadeInDown 0.8s ease-out; }
+    .logo-icon {
+      font-size: 3.8rem; display: inline-block;
+      animation: logo-pulse 3s ease-in-out infinite;
+      filter: drop-shadow(0 0 25px rgba(108,92,231,0.5));
+    }
+    @keyframes logo-pulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.08) rotate(-3deg); }
+      75% { transform: scale(1.05) rotate(3deg); }
+    }
+    .logo-title {
+      font-size: 2.4rem; font-weight: 900;
+      background: linear-gradient(135deg, #fff 0%, #c4b5fd 40%, #a78bfa 70%, #60a5fa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      letter-spacing: 4px; margin-top: 12px;
+    }
+    .logo-subtitle { font-size: 1rem; color: rgba(255,255,255,0.45); margin-top: 8px; letter-spacing: 2px; }
+
+    /* 卡片 */
+    .login-card {
+      width: 100%; max-width: 420px;
+      background: linear-gradient(135deg, rgba(30,30,60,0.75) 0%, rgba(45,27,105,0.35) 100%);
+      border: 1px solid rgba(108,92,231,0.2);
+      border-radius: 24px; padding: 40px 32px;
+      backdrop-filter: blur(12px);
+      animation: fadeInUp 0.8s ease-out 0.2s both;
+      position: relative; overflow: hidden;
+    }
+    .login-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(108,92,231,0.6), transparent);
+    }
+    .card-title {
+      font-size: 1.4rem; font-weight: 700; color: #e8e8e8;
+      text-align: center; margin-bottom: 28px;
+    }
+    .card-title i { margin-right: 8px; color: #a78bfa; }
+
+    /* 表单 */
+    .form-floating-custom { margin-bottom: 18px; position: relative; }
+    .form-floating-custom label {
+      display: block; font-size: 0.82rem; color: rgba(255,255,255,0.5);
+      margin-bottom: 6px; font-weight: 500; letter-spacing: 0.5px;
+    }
+    .form-floating-custom .input-icon {
+      position: absolute; left: 14px; bottom: 12px;
+      color: rgba(168,85,247,0.5); font-size: 1rem; pointer-events: none;
+      transition: color 0.3s;
+    }
+    .form-floating-custom input {
+      width: 100%; padding: 12px 14px 12px 40px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; color: #e8e8e8;
+      font-size: 0.95rem; outline: none;
+      transition: all 0.3s;
+    }
+    .form-floating-custom input::placeholder { color: rgba(255,255,255,0.2); }
+    .form-floating-custom input:focus {
+      border-color: rgba(108,92,231,0.5);
+      box-shadow: 0 0 0 3px rgba(108,92,231,0.1), 0 0 20px rgba(108,92,231,0.08);
+    }
+    .form-floating-custom input:focus ~ .input-icon,
+    .form-floating-custom input:focus + .input-icon { color: #a78bfa; }
+
+    /* 按钮 */
+    .btn-glow {
+      width: 100%; padding: 13px; font-size: 1.05rem; font-weight: 700;
+      border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, #6c5ce7 0%, #a855f7 100%);
+      color: #fff; letter-spacing: 1px;
+      box-shadow: 0 4px 20px rgba(108,92,231,0.35);
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative; overflow: hidden;
+    }
+    .btn-glow:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 8px 32px rgba(108,92,231,0.5);
+    }
+    .btn-glow:active { transform: translateY(0) scale(0.99); }
+    .btn-glow .btn-ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(255,255,255,0.3); transform: scale(0);
+      animation: ripple 0.6s linear;
+    }
+    @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+    /* 底部链接 */
+    .bottom-links {
+      text-align: center; margin-top: 24px;
+      font-size: 0.88rem; color: rgba(255,255,255,0.4);
+    }
+    .bottom-links a {
+      color: #a78bfa; text-decoration: none;
+      transition: color 0.3s;
+    }
+    .bottom-links a:hover { color: #c4b5fd; text-decoration: underline; }
+    .bottom-links .sep { margin: 0 10px; color: rgba(255,255,255,0.15); }
+    .admin-link { color: rgba(220,53,69,0.7) !important; }
+    .admin-link:hover { color: #dc3545 !important; }
+
+    /* 弹窗覆盖 */
+    .modal-content {
+      background: linear-gradient(135deg, rgba(25,25,55,0.95) 0%, rgba(40,25,90,0.9) 100%) !important;
+      border: 1px solid rgba(108,92,231,0.25) !important;
+      border-radius: 18px !important;
+      color: #e8e8e8;
+      backdrop-filter: blur(16px);
+    }
+    .modal-header { border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+    .modal-footer { border-top: 1px solid rgba(255,255,255,0.06) !important; }
+    .modal-content .form-control,
+    .modal-content .form-select {
+      background: rgba(0,0,0,0.35) !important;
+      border: 1px solid rgba(255,255,255,0.08) !important;
+      color: #e8e8e8 !important;
+      border-radius: 10px !important;
+      padding: 10px 14px;
+    }
+    .modal-content .form-control:focus {
+      border-color: rgba(108,92,231,0.5) !important;
+      box-shadow: 0 0 0 3px rgba(108,92,231,0.1) !important;
+    }
+    .modal-content .form-control::placeholder { color: rgba(255,255,255,0.2); }
+    .modal-content .form-label { color: rgba(255,255,255,0.55); font-size: 0.85rem; }
+    .modal-content .btn-danger {
+      background: linear-gradient(135deg, #dc3545, #e74c6f) !important;
+      border: none !important; border-radius: 10px !important;
+    }
+    .modal-content .btn-secondary {
+      background: rgba(255,255,255,0.08) !important;
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      border-radius: 10px !important; color: #aaa !important;
+    }
+    .modal-content .btn-secondary:hover { background: rgba(255,255,255,0.12) !important; }
+    .modal-content .btn-primary {
+      background: linear-gradient(135deg, #6c5ce7, #a855f7) !important;
+      border: none !important; border-radius: 10px !important;
+    }
+    .modal-content h5 { font-weight: 700; }
+    .modal-content .alert-warning {
+      background: rgba(245,158,11,0.1) !important;
+      border: 1px solid rgba(245,158,11,0.2) !important;
+      color: #fbbf24 !important;
+      border-radius: 10px !important; font-size: 0.85rem;
+    }
+
+    /* 动画 */
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* 返回首页 */
+    .back-home {
+      position: fixed; top: 20px; left: 20px; z-index: 100;
+      color: rgba(255,255,255,0.4); font-size: 0.85rem; text-decoration: none;
+      display: flex; align-items: center; gap: 6px;
+      transition: color 0.3s;
+    }
+    .back-home:hover { color: #a78bfa; }
+
+    /* 响应式 */
+    @media (max-width: 640px) {
+      .logo-title { font-size: 1.8rem; }
+      .logo-icon { font-size: 2.8rem; }
+      .login-card { padding: 30px 22px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+<div class="particles" id="particles"></div>
+
+<a href="/" class="back-home"><i class="bi bi-arrow-left"></i> 返回首页</a>
+
+<div class="main-content">
+  <div class="logo-area">
+    <div class="logo-icon">📚</div>
+    <h1 class="logo-title">班级管理系统</h1>
+    <p class="logo-subtitle">厦门第十中学 · 游戏化学习平台</p>
+  </div>
+
+  <div class="login-card">
+    <div class="card-title"><i class="bi bi-box-arrow-in-right"></i>欢迎回来</div>
+    <form id="loginForm">
+      <div class="form-floating-custom">
+        <label>用户名</label>
+        <input type="text" class="form-control" id="username" placeholder="输入用户名" required autofocus>
+        <i class="bi bi-person input-icon"></i>
+      </div>
+      <div class="form-floating-custom">
+        <label>密码</label>
+        <input type="password" class="form-control" id="password" placeholder="输入密码" required>
+        <i class="bi bi-lock input-icon"></i>
+      </div>
+      <button type="submit" class="btn-glow">登 录</button>
+    </form>
+    <div class="bottom-links">
+      还没有账号？<a href="/register.html">注册</a>
+      <span class="sep">|</span>
+      <a href="#" onclick="gameSound.btnClick();showResetModal()">忘记密码</a>
+      <span class="sep">|</span>
+      <a href="#" onclick="gameSound.btnClick();showAdminModal()" class="admin-link">管理员</a>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员清空数据弹窗 -->
+<div class="modal fade" id="adminModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5>🗑️ 管理员数据清空</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:20px;">
+        <div class="alert alert-warning">⚠️ 此操作将清空所有注册用户、班级、宠物等数据，<strong>不可恢复</strong>！</div>
+        <div class="mb-3">
+          <label class="form-label">管理员密码</label>
+          <input type="password" class="form-control" id="adminPassword" placeholder="请输入管理员密码">
+        </div>
+        <div id="adminMsg" style="font-size:0.85rem;margin-top:8px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button class="btn btn-danger" onclick="doAdminReset()">确认清空所有数据</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 密码重置弹窗 -->
+<div class="modal fade" id="resetModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5>🔒 密码重置</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:20px;">
+        <div class="mb-3">
+          <label class="form-label">用户名</label>
+          <input type="text" class="form-control" id="resetUsername" placeholder="请输入用户名">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">真实姓名（学生）/ 教师密码（老师）</label>
+          <input type="text" class="form-control" id="resetVerify" placeholder="学生填真实姓名，老师填注册密码">
+        </div>
+        <div id="resetMsg" style="font-size:0.85rem;margin-top:8px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button class="btn btn-primary" onclick="doReset()">重置密码为 1234</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 安全兜底：sound-engine.js 加载失败时防止页面崩溃
+if (typeof gameSound === 'undefined') {
+  var gameSound = { init: function(){}, inputFocus: function(){}, loginClick: function(){}, loginSuccess: function(){}, loginFail: function(){} };
+}
+// 音效初始化
+document.addEventListener('click', () => gameSound.init(), { once: true });
+document.addEventListener('keydown', () => gameSound.init(), { once: true });
+
+// 输入框聚焦音效
+document.querySelectorAll('.form-floating-custom input').forEach(inp => {
+  inp.addEventListener('focus', () => gameSound.inputFocus());
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  gameSound.loginClick();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    gameSound.loginSuccess();
+    try {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('username', data.username);
+      localStorage.setItem('role', data.role);
+    } catch(e) {
+      console.warn('localStorage 被阻止，使用 URL 传递 token');
+    }
+    const target = data.role === 'teacher' ? '/teacher-dashboard.html' : '/student-dashboard.html';
+    setTimeout(() => {
+      location.href = target + '?token=' + encodeURIComponent(data.token) + '&u=' + encodeURIComponent(data.username) + '&r=' + data.role;
+    }, 600);
+  } else {
+    gameSound.loginFail();
+    alert(data.error);
+  }
+});
+
+function showResetModal() {
+  document.getElementById('resetUsername').value = '';
+  document.getElementById('resetVerify').value = '';
+  document.getElementById('resetMsg').textContent = '';
+  new bootstrap.Modal(document.getElementById('resetModal')).show();
+}
+
+function showAdminModal() {
+  document.getElementById('adminPassword').value = '';
+  document.getElementById('adminMsg').textContent = '';
+  new bootstrap.Modal(document.getElementById('adminModal')).show();
+}
+
+async function doAdminReset() {
+  const adminPassword = document.getElementById('adminPassword').value;
+  const msgEl = document.getElementById('adminMsg');
+  if (!adminPassword) { msgEl.style.color='#ef4444'; msgEl.textContent='请输入管理员密码'; return; }
+  if (!confirm('确定要清空所有数据吗？此操作不可恢复！')) return;
+
+  const res = await fetch('/api/admin/reset-database', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ adminPassword })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    msgEl.style.color = '#4ade80';
+    msgEl.innerHTML = '✅ ' + data.message + '<br><small>已清空: ' + data.cleared.join(', ') + '</small>';
+  } else {
+    msgEl.style.color = '#ef4444';
+    msgEl.textContent = '❌ ' + (data.error || '清空失败');
+  }
+}
+
+async function doReset() {
+  const username = document.getElementById('resetUsername').value.trim();
+  const verify = document.getElementById('resetVerify').value;
+  const msgEl = document.getElementById('resetMsg');
+  if (!username || !verify) { msgEl.style.color='#ef4444'; msgEl.textContent='请填写完整信息'; return; }
+
+  const res = await fetch('/api/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, realName: verify, teacherPwd: verify })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    msgEl.style.color = '#4ade80';
+    msgEl.textContent = '✅ ' + data.message + '，请使用新密码 1234 登录';
+  } else {
+    msgEl.style.color = '#ef4444';
+    msgEl.textContent = '❌ ' + (data.error || '重置失败');
+  }
+}
+
+// 全局音量按钮
+gameSound.createVolumeButton(document.body);
+
+// 粒子效果
+(function() {
+  const container = document.getElementById('particles');
+  const count = window.innerWidth < 640 ? 15 : 25;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.width = (Math.random() * 4 + 2) + 'px';
+    p.style.height = p.style.width;
+    p.style.animationDuration = (Math.random() * 12 + 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    const colors = ['rgba(168,85,247,0.5)', 'rgba(79,172,254,0.5)', 'rgba(236,72,153,0.4)', 'rgba(108,92,231,0.5)'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    container.appendChild(p);
+  }
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+
+
+
+
+<!-- BGM：WiseDigitalEmissary.mp3 -->
+<audio id="bgm-audio" loop preload="auto" src="/audio/WiseDigitalEmissary.mp3"></audio>
+<button id="bgm-btn" title="播放/暂停 BGM" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:rgba(30,30,60,0.85);border:2px solid #667eea;border-radius:50%;width:46px;height:46px;font-size:1.3rem;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(102,126,234,0.4);">&#x1F507;</button>
+<script>
+(function(){
+  var a=document.getElementById("bgm-audio");
+  var b=document.getElementById("bgm-btn");
+  if(!a||!b) return;
+  a.volume=0.2;
+  document.addEventListener("click",function initBGM(e){
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    }
+    document.removeEventListener("click",initBGM);
+  },{once:true});
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(a.paused){
+      a.play().then(function(){b.innerHTML="&#x1F50A;";}).catch(function(){});
+    } else {
+      a.pause();
+      b.innerHTML="&#x1F507;";
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

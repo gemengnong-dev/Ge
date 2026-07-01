@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成绩管理 - 班级管理系统</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;background:#0a0a1a;color:#fff;min-height:100vh}
+.topbar{background:rgba(20,20,50,0.95);border-bottom:1px solid rgba(255,255,255,0.08);padding:12px 0}
+.brand{font-size:1.1rem;font-weight:700;color:#a78bfa}
+.container{max-width:960px}
+.btn-logout{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem}
+.btn-logout:hover{background:rgba(255,80,80,0.2);border-color:rgba(255,80,80,0.4)}
+.card-modern{background:rgba(30,30,60,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:16px}
+.card-title-sm{font-size:0.9rem;color:#a78bfa;margin-bottom:12px;font-weight:600}
+select,input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:6px;padding:8px 12px;font-size:0.9rem}
+select:focus,input:focus{outline:none;border-color:#667eea}
+.btn-primary-custom{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:0.9rem}
+.btn-primary-custom:hover{opacity:0.9}
+.btn-danger-custom{background:rgba(255,80,80,0.2);border:1px solid rgba(255,80,80,0.3);color:#ff6b6b;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:0.8rem}
+table{width:100%;border-collapse:collapse;font-size:0.85rem}
+th{background:rgba(108,92,231,0.15);color:#a78bfa;padding:10px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.1);font-weight:600}
+td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,0.05)}
+tr:hover{background:rgba(255,255,255,0.03)}
+input.score-input{width:70px;text-align:center;padding:4px 8px;font-size:0.85rem}
+.stat-card{background:rgba(30,30,60,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px;text-align:center}
+.stat-value{font-size:1.5rem;font-weight:700;color:#667eea}
+.stat-label{font-size:0.75rem;color:#888;margin-top:4px}
+.exam-tag{display:inline-block;background:rgba(108,92,231,0.15);border:1px solid rgba(108,92,231,0.3);color:#a78bfa;padding:4px 12px;border-radius:16px;font-size:0.8rem;cursor:pointer;margin:3px}
+.exam-tag:hover,.exam-tag.active{background:rgba(108,92,231,0.3)}
+.back-link{color:#a78bfa;text-decoration:none;font-size:0.85rem}
+.back-link:hover{color:#667eea}
+
+.grade-s{color:#ff6b6b}.grade-a{color:#ffa726}.grade-b{color:#ffd54f}.grade-c{color:#81c784}.grade-a-plus{color:#66bb6a}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="container d-flex justify-content-between align-items-center">
+<button class="btn-primary-custom" style="background:linear-gradient(135deg,#28a745,#20c997);margin-left:8px" onclick="downloadTemplate()">📥 下载导入模板</button>
+<a href="/teacher-dashboard.html" class="back-link"><i class="bi bi-arrow-left"></i> 返回</a>
+<span class="brand"><i class="bi bi-journal-check"></i> 成绩管理</span>
+<button class="btn-logout" onclick="logout()">退出</button>
+</div></div>
+
+<div class="container mt-4">
+<div class="card-modern">
+<div class="card-title-sm"><i class="bi bi-funnel"></i> 筛选条件</div>
+<div class="row g-2 align-items-end">
+<div class="col-md-3"><label class="form-label" style="font-size:0.8rem;color:#888">班级</label><select id="selClass" class="form-select form-select-sm" onchange="loadGrades()"><option value="">选择班级</option></select></div>
+<div class="col-md-3"><label class="form-label" style="font-size:0.8rem;color:#888">考试</label><input id="examName" class="form-control form-control-sm" placeholder="如：期中考试" onchange="loadGrades()"></div>
+<div class="col-md-3"><label class="form-label" style="font-size:0.8rem;color:#888">科目</label><input id="subject" class="form-control form-control-sm" placeholder="如：英语" onchange="loadGrades()"></div>
+<div class="col-md-3"><button class="btn-primary-custom w-100" onclick="loadGrades()">查询</button></div>
+</div>
+</div>
+
+<div id="examTags" class="mb-3"></div>
+
+<div class="card-modern">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="card-title-sm mb-0"><i class="bi bi-table"></i> 成绩表</div>
+<div><button class="btn-primary-custom btn-sm me-2" onclick="saveAll()">批量保存</button><button class="btn-primary-custom btn-sm" style="background:linear-gradient(135deg,#22c55e,#16a34a)" onclick="document.getElementById('excelFile').click()">Excel导入</button><input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(this)"></div>
+</div>
+<div style="overflow-x:auto">
+<table id="gradeTable" class="table table-dark table-hover"><thead><tr><th style="width:50px">名次</th><th style="width:100px">学生</th><th style="width:80px">考试</th><th style="width:70px">科目</th><th style="width:60px">分数</th><th style="width:50px">满分</th><th style="width:120px">时间</th><th style="width:50px">操作</th></tr></thead><tbody id="gradeBody"><tr><td colspan="8" style="text-align:center;color:#888">请先选择班级</td></tr></tbody></table>
+</div>
+</div>
+
+<div class="row g-3" id="statsArea" style="display:none">
+<div class="col-3"><div class="stat-card"><div class="stat-value" id="statCount">0</div><div class="stat-label">总人数</div></div></div>
+<div class="col-3"><div class="stat-card"><div class="stat-value" id="statAvg">0</div><div class="stat-label">平均分</div></div></div>
+<div class="col-3"><div class="stat-card"><div class="stat-value" id="statMax">0</div><div class="stat-label">最高分</div></div></div>
+<div class="col-3"><div class="stat-card"><div class="stat-value" id="statPass">0%</div><div class="stat-label">及格率</div></div></div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const urlParams=new URLSearchParams(location.search);
+if(urlParams.get('token')){try{localStorage.setItem('token',urlParams.get('token'));localStorage.setItem('username',decodeURIComponent(urlParams.get('u')||''));localStorage.setItem('role',urlParams.get('r')||'teacher');history.replaceState({},'',location.pathname)}catch(e){}}
+const token=localStorage.getItem('token');
+let currentClassId=null;
+async function api(u,o={}){try{o.headers={...o.headers,'Authorization':'Bearer '+token};const r=await fetch(u,o);if(r.status===401||r.status===403){logout();return null}return await r.json()}catch(e){console.error(e);return null}}
+function logout(){localStorage.clear();location.href='/login.html'}
+
+async function loadClasses(){
+const cls=await api('/api/classes/my-classes');
+if(!cls)return;
+const sel=document.getElementById('selClass');
+sel.innerHTML='<option value="">选择班级</option>'+cls.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+if(cls.length===1){sel.value=cls[0].id;loadGrades()}
+}
+
+async function loadGrades(){
+const cid=document.getElementById('selClass').value;
+if(!cid)return;
+currentClassId=cid;
+const exam=document.getElementById('examName').value;
+const subj=document.getElementById('subject').value;
+let url='/api/grades?class_id='+cid;
+if(exam)url+='&exam_name='+encodeURIComponent(exam);
+if(subj)url+='&subject='+encodeURIComponent(subj);
+const data=await api(url);
+if(!data||!data.length){document.getElementById('gradeBody').innerHTML='<tr><td colspan="8" style="text-align:center;color:#888">暂无成绩数据</td></tr>';document.getElementById('statsArea').style.display='none';return}
+const members=await api('/api/classes/'+cid+'/members');
+const studentMap={};
+if(members&&members.members)members.members.forEach(m=>{studentMap[m.id]=m.real_name||m.username});
+let html='';
+data.forEach(g=>{
+const name=studentMap[g.student_id]||('学生'+g.student_id);
+html+='<tr data-id="'+g.id+'" data-sid="'+g.student_id+'"><td></td><td>'+name+'</td><td>'+(g.exam_name||'-')+'</td><td>'+(g.subject||'-')+'</td><td><input class="score-input" value="'+g.score+'" data-gid="'+g.id+'" type="number" min="0" max="'+(g.max_score||100)+'" style="width:60px"></td><td style="color:#667eea;font-weight:bold">'+(g.max_score||100)+'</td><td style="font-size:0.75rem;color:#888">'+(g.created_at?new Date(g.created_at).toLocaleString():'-')+'</td><td><button class="btn-sm btn-outline-danger" onclick="delGrade('+g.id+')">删除</button></td></tr>';
+});
+document.getElementById('gradeBody').innerHTML=html;
+// 填充名次
+fillRanks();
+loadExams(cid);
+showStats(data);
+}
+
+async function loadExams(cid){
+const data=await api('/api/grades/exams/'+cid);
+if(!data||!data.length){document.getElementById('examTags').innerHTML='';return}
+document.getElementById('examTags').innerHTML='<span style="font-size:0.8rem;color:#888;margin-right:8px">考试：</span>'+data.map(e=>'<span class="exam-tag" onclick="filterExam(\''+e.exam_name+'\',\''+e.subject+'\')">'+e.exam_name+' - '+e.subject+'</span>').join('');
+}
+
+function filterExam(exam,subj){
+document.getElementById('examName').value=exam;
+document.getElementById('subject').value=subj;
+loadGrades();
+}
+
+function showStats(data){
+document.getElementById('statsArea').style.display='';
+  document.getElementById('vizArea').style.display='';
+  renderDistChart(data);
+  renderTrendChart();
+  renderRankTable(data);
+const scores=data.map(g=>g.score);
+const max_score=data.length?data[0].max_score||100:100;
+document.getElementById('statCount').textContent=data.length;
+document.getElementById('statAvg').textContent=(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1);
+document.getElementById('statMax').textContent=Math.max(...scores);
+document.getElementById('statPass').textContent=(scores.filter(s=>s>=max_score*0.6).length/scores.length*100).toFixed(0)+'%';
+}
+
+async function saveAll(){
+if(!currentClassId)return alert('请先选择班级');
+const exam=document.getElementById('examName').value||'默认考试';
+const subj=document.getElementById('subject').value||'英语';
+const rows=document.querySelectorAll('#gradeBody tr[data-sid]');
+const grades=[];
+rows.forEach(tr=>{
+const sid=tr.dataset.sid;
+const inp=tr.querySelector('.score-input');
+const score=parseFloat(inp.value);
+if(!isNaN(score))grades.push({student_id:parseInt(sid),score:score,exam_name:exam,subject:subj,class_id:parseInt(currentClassId),max_score:100});
+});
+if(!grades.length)return alert('没有可保存的数据');
+const res=await api('/api/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grades})});
+if(res&&res.message){alert('保存成功！');loadGrades()}else{alert('保存失败')}
+}
+
+async function delGrade(id){
+if(!confirm('确认删除？'))return;
+const res=await api('/api/grades/'+id,{method:'DELETE'});
+if(res)loadGrades();
+}
+
+function fillRanks(){
+  var rows = document.querySelectorAll('#gradeBody tr[data-sid]');
+  if(!rows.length) return;
+  // 按分数排序
+  var arr = Array.from(rows).sort(function(a,b){
+    var sa = parseFloat(a.querySelector('.score-input').value) || 0;
+    var sb = parseFloat(b.querySelector('.score-input').value) || 0;
+    return sb - sa;
+  });
+  arr.forEach(function(tr, i){
+    var rankTd = tr.cells[0];
+    var medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    rankTd.innerHTML = '<span style="font-weight:700;color:'+(i<3?'#ffd54f':'#888')+'">'+medal+(i+1)+'</span>';
+  });
+}
+
+async function downloadTemplate(){
+if(!currentClassId)return alert('请先选择班级');
+const members=await api('/api/classes/'+currentClassId+'/members');
+if(!members||!members.members||!members.members.length)return alert('该班级暂无学生数据');
+const rows=[['姓名','分数']];
+members.members.forEach(m=>{rows.push([m.real_name||m.username,''])});
+const ws=XLSX.utils.aoa_to_sheet(rows);
+ws['!cols']=[{wch:12},{wch:10}];
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,'成绩导入');
+const className=document.getElementById('selClass').options[document.getElementById('selClass').selectedIndex].text;
+XLSX.writeFile(wb,className+'_成绩导入模板.xlsx');
+}
+
+async function importExcel(input){
+console.log('[Excel] 开始导入, currentClassId:', currentClassId);
+if(!currentClassId)return alert('请先选择班级');
+const file=input.files[0];if(!file)return;
+const data=await file.arrayBuffer();
+const wb=XLSX.read(data);
+const ws=wb.Sheets[wb.SheetNames[0]];
+const json=XLSX.utils.sheet_to_json(ws);
+if(!json.length)return alert('Excel为空');
+const exam=document.getElementById('examName').value||'导入考试';
+const subj=document.getElementById('subject').value||'英语';
+const members=await api('/api/classes/'+currentClassId+'/members');
+const studentMap={};
+if(members&&members.members)members.members.forEach(m=>{studentMap[(m.real_name||m.username).trim()]=m.id});
+const grades=[];
+json.forEach(row=>{
+const name=(row['姓名']||row['姓名 '||Object.values(row).find(v=>typeof v==='string')||'']).toString().trim();
+const sid=studentMap[name];
+const score=row['分数']!==undefined?row['分数']:Object.values(row).find(v=>typeof v==='number');
+if(sid&&score!==undefined&&score!=='')grades.push({student_id:sid,score:parseFloat(score),exam_name:exam,subject:subj,class_id:parseInt(currentClassId),max_score:100});
+});
+console.log('[Excel] 解析到', json.length, '行, 匹配到', grades.length, '条成绩');
+if(!grades.length)return alert('未匹配到学生，请确保使用下载的模板填写分数后导入');
+const res=await api('/api/grades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grades})});
+if(res&&res.message){alert('导入 '+grades.length+' 条成绩！');loadGrades()}else{alert('导入失败')}
+input.value='';
+}
+
+loadClasses();
+
+// ===== 分数段分布图 =====
+var distChartInstance = null;
+function renderDistChart(data){
+  var bins = [0,0,0,0,0]; // 0-59, 60-69, 70-79, 80-89, 90-100
+  var maxScore = (data[0] && data[0].max_score) || 100;
+  data.forEach(function(g){
+    var pct = maxScore > 0 ? (g.score / maxScore * 100) : 0;
+    if(pct < 60) bins[0]++;
+    else if(pct < 70) bins[1]++;
+    else if(pct < 80) bins[2]++;
+    else if(pct < 90) bins[3]++;
+    else bins[4]++;
+  });
+  var ctx = document.getElementById('distChart').getContext('2d');
+  if(distChartInstance) distChartInstance.destroy();
+  distChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['0-59 不及格', '60-69 及格', '70-79 中等', '80-89 良好', '90-100 优秀'],
+      datasets: [{
+        label: '人数',
+        data: bins,
+        backgroundColor: ['rgba(255,107,107,0.7)', 'rgba(255,167,38,0.7)', 'rgba(255,213,79,0.7)', 'rgba(129,199,132,0.7)', 'rgba(102,187,106,0.7)'],
+        borderColor: ['#ff6b6b','#ffa726','#ffd54f','#81c784','#66bb6a'],
+        borderWidth: 1, borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        x: { ticks: { color: '#888', font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===== 考试趋势对比 =====
+var trendChartInstance = null;
+function renderTrendChart(){
+  var classId = document.getElementById('classSelect').value;
+  var subject = document.getElementById('subjectSelect').value;
+  if(!classId || !subject) return;
+
+  fetch('/api/grades/exams?class_id='+classId+'&subject='+encodeURIComponent(subject), {headers:{'Authorization':'Bearer '+localStorage.getItem('token')}})
+    .then(function(r){return r.json()})
+    .then(function(exams){
+      if(!exams || exams.length < 2){
+        document.getElementById('trendChart').style.display='none';
+        document.getElementById('trendEmpty').style.display='block';
+        if(trendChartInstance){trendChartInstance.destroy();trendChartInstance=null}
+        return;
+      }
+      document.getElementById('trendChart').style.display='block';
+      document.getElementById('trendEmpty').style.display='none';
+
+      // For each exam, get avg score
+      var labels = [];
+      var avgs = [];
+      var maxes = [];
+      var p = Promise.resolve();
+      exams.forEach(function(exam){
+        p = p.then(function(){
+          return fetch('/api/grades?class_id='+classId+'&exam_name='+encodeURIComponent(exam)+'&subject='+encodeURIComponent(subject), {headers:{'Authorization':'Bearer '+localStorage.getItem('token')}})
+            .then(function(r){return r.json()})
+            .then(function(grades){
+              if(!grades || !grades.length) return;
+              labels.push(exam);
+              var sum=0, mx=0, ms=grades[0].max_score||100;
+              grades.forEach(function(g){sum+=g.score; if(g.score>mx)mx=g.score;});
+              avgs.push(Math.round(sum/grades.length*10)/10);
+              maxes.push(mx);
+            });
+        });
+      });
+      p.then(function(){
+        var ctx = document.getElementById('trendChart').getContext('2d');
+        if(trendChartInstance) trendChartInstance.destroy();
+        trendChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              {label:'班级平均分',data:avgs,borderColor:'#667eea',backgroundColor:'rgba(102,126,234,0.1)',fill:true,tension:0.3,pointRadius:5,pointBackgroundColor:'#667eea'},
+              {label:'最高分',data:maxes,borderColor:'#ff6b6b',borderDash:[5,5],tension:0.3,pointRadius:4,pointBackgroundColor:'#ff6b6b'}
+            ]
+          },
+          options: {
+            responsive:true,maintainAspectRatio:false,
+            plugins:{legend:{labels:{color:'#ccc',font:{size:11}}}},
+            scales:{
+              y:{beginAtZero:true,max:100,ticks:{color:'#888'},grid:{color:'rgba(255,255,255,0.05)'}},
+              x:{ticks:{color:'#888'},grid:{display:false}}
+            }
+          }
+        });
+      });
+    })
+    .catch(function(){});
+}
+
+// ===== 全班排名表 =====
+function renderRankTable(data){
+  var tbody = document.getElementById('rankBody');
+  var maxScore = (data[0] && data[0].max_score) || 100;
+  // Sort descending
+  var sorted = data.slice().sort(function(a,b){return b.score - a.score});
+  var html = '';
+  sorted.forEach(function(g, i){
+    var pct = maxScore > 0 ? (g.score / maxScore * 100) : 0;
+    var gradeClass = pct >= 90 ? 'grade-a-plus' : pct >= 80 ? 'grade-c' : pct >= 70 ? 'grade-b' : pct >= 60 ? 'grade-a' : 'grade-s';
+    var gradeText = pct >= 90 ? '优秀' : pct >= 80 ? '良好' : pct >= 70 ? '中等' : pct >= 60 ? '及格' : '不及格';
+    var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i+1);
+    html += '<tr><td>'+medal+'</td><td>'+g.real_name+'</td><td>'+g.score+'/'+maxScore+'</td><td class="'+gradeClass+'">'+gradeText+'</td></tr>';
+  });
+  tbody.innerHTML = html;
+}
+</script>
+</body></html>
